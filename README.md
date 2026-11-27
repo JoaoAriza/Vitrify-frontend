@@ -31,6 +31,14 @@ npm run dev     # http://127.0.0.1:5174
 Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a senha em
 **Configurações** (o topo mostra um aviso até a troca).
 
+## Telas
+
+| Rota | O que tem |
+|---|---|
+| `/clientes` | lista com busca (nome, cidade, telefone), filtro por status e paginação |
+| `/clientes/novo`, `/clientes/:id` | cadastro: telefone com checagem ao vivo (celular/fixo), idioma e fuso automáticos, serviços, horário, tema com paletas por categoria e aviso de contraste (WCAG AA), foto opcional |
+| `/configuracoes` | troca de senha |
+
 O Vite faz proxy de `/api`, `/preview` e `/actuator` para o backend, então tudo roda na mesma
 origem (cookie de sessão + CSRF, sem CORS). Se o backend estiver em outra porta, crie um `.env`
 neste repositório com `BACKEND_URL=http://127.0.0.1:PORTA`.
