@@ -6,8 +6,9 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-5);
   padding: var(--space-3) var(--space-5);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -23,10 +24,77 @@
   text-decoration: none;
 }
 
+.nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.navLink {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--color-text);
+}
+
+.navLinkActive {
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.email {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.logout {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.banner {
+  padding: var(--space-2) var(--space-5);
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-warning) 18%, var(--color-surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+}
+
 .main {
   flex: 1;
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-5);
+}
+
+/* Tela estreita: o e-mail sai do cabeçalho (o "Sair" fica) e o espaçamento lateral encolhe. */
+@media (max-width: 600px) {
+  .header,
+  .banner,
+  .main {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .email {
+    display: none;
+  }
 }
