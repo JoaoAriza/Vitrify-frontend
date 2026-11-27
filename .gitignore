@@ -1,0 +1,21 @@
+# Segredos / configuração local
+.env
+.env.*
+!.env.example
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# SO
+Thumbs.db
+desktop.ini
+.DS_Store
