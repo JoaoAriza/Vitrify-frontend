@@ -28,6 +28,9 @@ git config core.hooksPath .githooks      # pre-commit: gitleaks + bloqueio de .e
 npm run dev     # http://127.0.0.1:5174
 ```
 
+Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a senha em
+**Configurações** (o topo mostra um aviso até a troca).
+
 O Vite faz proxy de `/api`, `/preview` e `/actuator` para o backend, então tudo roda na mesma
 origem (cookie de sessão + CSRF, sem CORS). Se o backend estiver em outra porta, crie um `.env`
 neste repositório com `BACKEND_URL=http://127.0.0.1:PORTA`.
