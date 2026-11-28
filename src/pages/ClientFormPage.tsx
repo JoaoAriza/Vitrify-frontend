@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import {
   createClient,
   deleteClient,
@@ -14,12 +14,12 @@ import {
 } from '../api/clients'
 import { toProblem } from '../api/problem'
 import { fetchCountries } from '../api/reference'
-import { STATUS_LABELS } from '../clients/constants'
+import { clientMeta } from '../clients/format'
 import { ClientForm } from '../clients/form/ClientForm'
 import { clientToForm, emptyClientForm } from '../clients/form/formModel'
 import { PhotoField } from '../clients/form/PhotoField'
 import forms from '../styles/forms.module.css'
-import styles from './ClientFormPage.module.css'
+import { ClientHeader } from '../clients/ClientHeader'
 
 /** Mensagem que sobrevive à navegação de "novo" para "editar". */
 interface LocationState {
@@ -72,7 +72,7 @@ function NewClient({ countries }: { countries: Countries }) {
 
   return (
     <section>
-      <PageHeader title="Novo cliente" />
+      <ClientHeader title="Novo cliente" />
       <ClientForm
         defaultValues={emptyClientForm()}
         countries={countries}
@@ -132,7 +132,7 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
   if (client.isError) {
     return (
       <section>
-        <PageHeader title="Cliente" />
+        <ClientHeader title="Cliente" clientId={id} />
         <p className={forms.alert} role="alert">
           {toProblem(client.error).detail}
         </p>
@@ -155,11 +155,7 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
 
   return (
     <section>
-      <PageHeader title={data.businessName}>
-        <span className={styles.meta}>
-          {STATUS_LABELS[data.status]} · {data.source === 'MAPS' ? 'Importado do Maps' : 'Cadastro manual'}
-        </span>
-      </PageHeader>
+      <ClientHeader title={data.businessName} meta={clientMeta(data)} clientId={id} />
       <ClientForm
         // Remonta com os valores salvos: o formulário volta a "limpo" depois de salvar.
         key={formVersion}
@@ -189,17 +185,5 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
         </p>
       )}
     </section>
-  )
-}
-
-function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className={styles.header}>
-      <Link to="/clientes" className={styles.back}>
-        ← Clientes
-      </Link>
-      <h1 className={styles.title}>{title}</h1>
-      {children}
-    </div>
   )
 }
