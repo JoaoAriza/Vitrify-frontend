@@ -7,7 +7,7 @@ import { generateShowcases, listShowcases, type Showcase } from '../api/showcase
 import { renderRoutes } from '../test/renderRoutes'
 
 vi.mock('../api/clients', () => ({ getClient: vi.fn() }))
-vi.mock('../api/showcases', () => ({ listShowcases: vi.fn(), generateShowcases: vi.fn() }))
+vi.mock('../api/showcases', () => ({ listShowcases: vi.fn(), generateShowcases: vi.fn(), regenerateVideo: vi.fn() }))
 
 const CLIENT = {
   id: 'c1',
@@ -31,6 +31,12 @@ function showcase(template: TemplateCode, version: number, video = false): Showc
     pngReady: true,
     zipReady: true,
     videoStatus: video ? 'PENDENTE' : null,
+    videoAttempts: 0,
+    videoError: null,
+    videoDurationMs: null,
+    videoUrl: null,
+    videoMasterUrl: null,
+    videoPosterUrl: null,
     createdAt: '2026-11-28T10:00:00Z',
   }
 }

@@ -7,6 +7,7 @@ import { generateShowcases, listShowcases, type Showcase } from '../api/showcase
 import { ClientHeader } from '../clients/ClientHeader'
 import { TEMPLATES } from '../clients/constants'
 import { ScaledFrame } from '../showcases/ScaledFrame'
+import { VideoPanel } from '../showcases/VideoPanel'
 import forms from '../styles/forms.module.css'
 import { clientMeta } from '../clients/format'
 import styles from './ShowcasesPage.module.css'
@@ -33,7 +34,13 @@ export function ShowcasesPage() {
   const [problems, setProblems] = useState<string[]>([])
 
   const client = useQuery({ queryKey: ['client', id], queryFn: () => getClient(id) })
-  const showcases = useQuery({ queryKey: ['showcases', id], queryFn: () => listShowcases(id) })
+  const showcases = useQuery({
+    queryKey: ['showcases', id],
+    queryFn: () => listShowcases(id),
+    // Vídeo na fila ou gerando (leva minutos): atualiza sozinho até terminar.
+    refetchInterval: (query) =>
+      query.state.data?.some((s) => s.videoStatus === 'PENDENTE' || s.videoStatus === 'GERANDO') ? 5000 : false,
+  })
 
   const generation = useMutation({
     mutationFn: () => generateShowcases(id),
@@ -152,7 +159,7 @@ export function ShowcasesPage() {
       {current.length > 0 && (
         <div className={styles.grid}>
           {current.map((showcase) => (
-            <ShowcaseCard key={showcase.id} showcase={showcase} device={device} />
+            <ShowcaseCard key={showcase.id} showcase={showcase} device={device} isLatest={version === versions[0]} />
           ))}
         </div>
       )}
@@ -160,7 +167,7 @@ export function ShowcasesPage() {
   )
 }
 
-function ShowcaseCard({ showcase, device }: { showcase: Showcase; device: Device }) {
+function ShowcaseCard({ showcase, device, isLatest }: { showcase: Showcase; device: Device; isLatest: boolean }) {
   const template = TEMPLATES.find((t) => t.code === showcase.templateCode)
   const size = DEVICES[device]
   const pngUrl = device === 'desktop' ? showcase.pngDesktopUrl : showcase.pngMobileUrl
@@ -204,6 +211,7 @@ function ShowcaseCard({ showcase, device }: { showcase: Showcase; device: Device
         </a>
       </div>
       {!showcase.pngReady && <span className={forms.hint}>A imagem é gerada ao abrir o PNG.</span>}
+      {showcase.videoStatus && <VideoPanel showcase={showcase} isLatest={isLatest} />}
     </article>
   )
 }
