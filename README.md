@@ -35,17 +35,23 @@ Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a sen
 
 | Rota | O que tem |
 |---|---|
+| `/fila` | Fila do dia: gerar / iniciar o dia / pausar / completar; o item liberado em destaque (mensagem + PNG + "Abrir WhatsApp"); quem espera, com a janela de cada um no meu horário, para subir/descer, pular, substituir ou enviar agora; enviados, pulados (voltar para a fila) e "revisar" (adiados 3 vezes, fixar hoje); alerta do freio de qualidade; botão para ativar notificações |
 | `/clientes` | lista com busca (nome, cidade, telefone), filtro por status e paginação |
 | `/clientes/novo`, `/clientes/:id` | cadastro: telefone com checagem ao vivo (celular/fixo), idioma e fuso automáticos, serviços, horário, tema com paletas por categoria e aviso de contraste (WCAG AA), foto opcional |
 | `/clientes/:id/vitrines` | gerar os 3 modelos, prévias lado a lado (desktop/celular), versões anteriores, abrir em nova aba, PNG e ZIP; no modelo preferido, o vídeo (status com atualização automática, player, baixar `envio.mp4`, tentar de novo) |
-| `/clientes/:id/contato` | primeiro contato: texto no idioma do cliente, amostra (PNG do celular), contador do dia e motivos de bloqueio; "Enviar agora" copia a imagem, abre o WhatsApp com o texto e registra (desfazer em 10 s); depois dele, "Abrir conversa" com texto pronto opcional; histórico de envios; botão "Não contatar" |
-| `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo), troca de senha, templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
+| `/clientes/:id/contato` | primeiro contato: texto no idioma do cliente, amostra (PNG do celular), contador do dia e motivos de bloqueio (inclusive janela fechada e intervalo); "Enviar agora" fixa o cliente na Fila do dia e abre o item (mesma trava; desfazer em 10 s); "Fixar na fila de hoje" para quando a janela ainda não abriu; depois dele, "Abrir conversa" com texto pronto opcional; histórico de envios; botão "Não contatar" |
+| `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo), troca de senha, Fila do dia (janela do cliente e minha disponibilidade com dias e faixas, meu fuso, horário de geração, diversificação, freio), templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
 
-**Enviar agora**, na ordem: copia o PNG para a área de transferência, abre uma aba em branco
-(ainda dentro do clique, senão o navegador bloqueia o pop-up), registra o envio no backend e só
-então leva a aba para o `wa.me` — se o backend recusar, a aba é fechada e o motivo aparece. Se
-a cópia falhar (sem permissão de clipboard), a tela manda usar "Baixar PNG"; se o pop-up for
-bloqueado, o envio continua valendo e aparece o link "Abrir o WhatsApp".
+**Contador no topo**: em qualquer tela, "Enviados hoje 7/20 · próximo em 2:13" (ou "liberado:
+Padaria X", "envios pausados", "fila às 07:00"), com link para a fila. A consulta roda a cada
+15 s; quando um item novo é liberado, sai uma notificação do navegador (se permitida).
+
+**Abrir WhatsApp / Enviar agora**, na ordem: copia o PNG para a área de transferência, abre uma
+aba em branco (ainda dentro do clique, senão o navegador bloqueia o pop-up), o backend revalida
+a trava e registra o envio, e só então a aba vai para o `wa.me` — se o backend recusar, a aba é
+fechada e o motivo aparece. Se a cópia falhar (sem permissão de clipboard), a tela manda usar
+"Baixar PNG"; se o pop-up for bloqueado, o envio continua valendo e aparece o link "Abrir o
+WhatsApp".
 
 O Vite faz proxy de `/api`, `/preview` e `/actuator` para o backend, então tudo roda na mesma
 origem (cookie de sessão + CSRF, sem CORS). Se o backend estiver em outra porta, crie um `.env`
