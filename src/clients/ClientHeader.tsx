@@ -5,7 +5,7 @@ import styles from './ClientHeader.module.css'
 interface ClientHeaderProps {
   title: string
   meta?: ReactNode
-  /** Com id, mostra as abas Cadastro | Vitrines. */
+  /** Com id, mostra as abas Cadastro | Vitrines | Contato | Histórico. */
   clientId?: string
 }
 
@@ -29,6 +29,9 @@ export function ClientHeader({ title, meta, clientId }: ClientHeaderProps) {
           </NavLink>
           <NavLink to={`/clientes/${clientId}/contato`} className={tabClass}>
             Contato
+          </NavLink>
+          <NavLink to={`/clientes/${clientId}/historico`} className={tabClass}>
+            Histórico
           </NavLink>
         </nav>
       )}
