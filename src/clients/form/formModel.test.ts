@@ -33,6 +33,7 @@ const CLIENT: Client = {
   themeContrast: { onPrimary: '#ffffff', primaryRatio: 5.4, onSecondary: null, onAccent: '#111111', warnings: [] },
   preferredTemplate: 'moderno',
   hasPhoto: false,
+  doNotContact: false,
   notes: null,
   status: 'NOVO',
   createdAt: '2026-11-27T10:00:00Z',

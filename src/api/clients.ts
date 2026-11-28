@@ -77,6 +77,8 @@ export interface Client {
   themeContrast: ContrastReport
   preferredTemplate: TemplateCode | null
   hasPhoto: boolean
+  /** Telefone ou place_id na lista "não contatar". */
+  doNotContact: boolean
   notes: string | null
   status: ClientStatus
   createdAt: string

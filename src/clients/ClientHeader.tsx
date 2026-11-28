@@ -27,6 +27,9 @@ export function ClientHeader({ title, meta, clientId }: ClientHeaderProps) {
           <NavLink to={`/clientes/${clientId}/vitrines`} className={tabClass}>
             Vitrines
           </NavLink>
+          <NavLink to={`/clientes/${clientId}/contato`} className={tabClass}>
+            Contato
+          </NavLink>
         </nav>
       )}
     </div>

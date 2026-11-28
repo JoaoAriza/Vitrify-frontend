@@ -1,0 +1,31 @@
+/**
+ * Copia o PNG da amostra para a área de transferência (HANDOFF §4.9: depois de enviar o
+ * texto, Ctrl+V cola a imagem na conversa). localhost conta como contexto seguro.
+ * Precisa rodar antes de abrir a aba do WhatsApp: com a aba nova em foco, o navegador
+ * recusa a escrita ("Document is not focused").
+ */
+export async function copyImageToClipboard(pngUrl: string): Promise<void> {
+  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+    throw new Error('Este navegador não copia imagens.')
+  }
+  const blob = fetch(pngUrl, { credentials: 'same-origin' }).then((response) => {
+    if (!response.ok) throw new Error(`PNG indisponível (HTTP ${response.status}).`)
+    return response.blob()
+  })
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+}
+
+/**
+ * Abre uma aba vazia ainda dentro do clique (senão o bloqueador de pop-up barra) e só depois
+ * aponta para o wa.me — o link só existe quando o backend registra o envio.
+ */
+export function openBlankTab(): Window | null {
+  return window.open('', '_blank')
+}
+
+export function sendTabTo(tab: Window | null, url: string): boolean {
+  if (!tab || tab.closed) return false
+  tab.opener = null // a página do WhatsApp não ganha acesso a esta
+  tab.location.href = url
+  return true
+}

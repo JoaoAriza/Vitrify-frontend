@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './layout/AppLayout'
 import { ClientFormPage } from './pages/ClientFormPage'
+import { ContactPage } from './pages/ContactPage'
 import { ClientsPage } from './pages/ClientsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
           { path: 'clientes/novo', element: <ClientFormPage /> },
           { path: 'clientes/:id', element: <ClientFormPage /> },
           { path: 'clientes/:id/vitrines', element: <ShowcasesPage /> },
+          { path: 'clientes/:id/contato', element: <ContactPage /> },
           { path: 'configuracoes', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
