@@ -37,6 +37,7 @@ Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a sen
 |---|---|
 | `/clientes` | lista com busca (nome, cidade, telefone), filtro por status e paginação |
 | `/clientes/novo`, `/clientes/:id` | cadastro: telefone com checagem ao vivo (celular/fixo), idioma e fuso automáticos, serviços, horário, tema com paletas por categoria e aviso de contraste (WCAG AA), foto opcional |
+| `/clientes/:id/vitrines` | gerar os 3 modelos, prévias lado a lado (desktop/celular), versões anteriores, abrir em nova aba, PNG e ZIP |
 | `/configuracoes` | troca de senha |
 
 O Vite faz proxy de `/api`, `/preview` e `/actuator` para o backend, então tudo roda na mesma
