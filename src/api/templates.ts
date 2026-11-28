@@ -1,0 +1,45 @@
+import { api } from './client'
+
+export type TemplatePurpose = 'AMOSTRA' | 'VIDEO'
+
+export interface MessageTemplate {
+  id: string
+  locale: string
+  purpose: TemplatePurpose
+  name: string
+  body: string
+  isDefault: boolean
+  updatedAt: string
+}
+
+export type TemplateInput = Omit<MessageTemplate, 'id' | 'updatedAt'>
+
+export interface TemplatePreview {
+  text: string
+  unknownVariables: string[]
+  variables: string[]
+}
+
+export async function listTemplates(): Promise<MessageTemplate[]> {
+  const { data } = await api.get<MessageTemplate[]>('/api/message-templates')
+  return data
+}
+
+export async function createTemplate(input: TemplateInput): Promise<MessageTemplate> {
+  const { data } = await api.post<MessageTemplate>('/api/message-templates', input)
+  return data
+}
+
+export async function updateTemplate(id: string, input: TemplateInput): Promise<MessageTemplate> {
+  const { data } = await api.put<MessageTemplate>(`/api/message-templates/${id}`, input)
+  return data
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  await api.delete(`/api/message-templates/${id}`)
+}
+
+export async function previewTemplate(body: string, clientId?: string): Promise<TemplatePreview> {
+  const { data } = await api.post<TemplatePreview>('/api/message-templates/preview', { body, clientId })
+  return data
+}

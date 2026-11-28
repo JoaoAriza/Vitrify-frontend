@@ -1,0 +1,59 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SenderSettingsForm } from './SenderSettingsForm'
+import { updateSettings, type Settings } from '../api/settings'
+import { renderRoutes } from '../test/renderRoutes'
+
+vi.mock('../api/settings', () => ({ updateSettings: vi.fn() }))
+
+const SETTINGS: Settings = {
+  senderName: 'João',
+  senderCompany: null,
+  signature: null,
+  dailySendCap: 20,
+  minSendIntervalMinutes: 3,
+  hardDailyCap: 50,
+  ownerTimeZone: 'America/Sao_Paulo',
+}
+
+function renderForm() {
+  return renderRoutes([{ path: '/', element: <SenderSettingsForm settings={SETTINGS} /> }], '/')
+}
+
+describe('SenderSettingsForm', () => {
+  beforeEach(() => {
+    vi.mocked(updateSettings).mockReset().mockImplementation(async (input) => ({ ...SETTINGS, ...input }))
+  })
+
+  it('não passa do teto fixo de 50', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.clear(screen.getByLabelText('Primeiros contatos por dia'))
+    await user.type(screen.getByLabelText('Primeiros contatos por dia'), '51')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText(/No máximo 50 por dia/)).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('salva remetente e limites como números', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.type(screen.getByLabelText('Minha empresa'), 'Vitrify Sites')
+    await user.clear(screen.getByLabelText('Primeiros contatos por dia'))
+    await user.type(screen.getByLabelText('Primeiros contatos por dia'), '30')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument()
+    expect(updateSettings).toHaveBeenCalledWith({
+      senderName: 'João',
+      senderCompany: 'Vitrify Sites',
+      dailySendCap: 30,
+      minSendIntervalMinutes: 3,
+      signature: null,
+    })
+  })
+})
