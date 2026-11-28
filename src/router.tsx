@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ShowcasesPage } from './pages/ShowcasesPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
           { path: 'clientes', element: <ClientsPage /> },
           { path: 'clientes/novo', element: <ClientFormPage /> },
           { path: 'clientes/:id', element: <ClientFormPage /> },
+          { path: 'clientes/:id/vitrines', element: <ShowcasesPage /> },
           { path: 'configuracoes', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
