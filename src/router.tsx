@@ -8,6 +8,9 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { QueuePage } from './pages/QueuePage'
+import { SearchesPage } from './pages/SearchesPage'
+import { SearchLoadingPage } from './pages/SearchLoadingPage'
+import { SearchResultsPage } from './pages/SearchResultsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShowcasesPage } from './pages/ShowcasesPage'
 
@@ -23,6 +26,9 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'fila', element: <QueuePage /> },
+          { path: 'buscas', element: <SearchesPage /> },
+          { path: 'buscas/carregando', element: <SearchLoadingPage /> },
+          { path: 'buscas/:id', element: <SearchResultsPage /> },
           { path: 'clientes', element: <ClientsPage /> },
           { path: 'clientes/novo', element: <ClientFormPage /> },
           { path: 'clientes/:id', element: <ClientFormPage /> },

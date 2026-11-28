@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchHealth } from '../api/health'
+import { MapsUsageSummary } from '../search/MapsUsageSummary'
 import styles from './HomePage.module.css'
 
 export function HomePage() {
@@ -34,6 +35,10 @@ export function HomePage() {
           <span className={styles.dot} data-tone={tone} aria-hidden="true" />
           Backend e banco: <strong>{label}</strong>
         </p>
+      </div>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>Google Places</h2>
+        <MapsUsageSummary />
       </div>
     </section>
   )

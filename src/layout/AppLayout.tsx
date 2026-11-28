@@ -37,6 +37,9 @@ export function AppLayout() {
           <NavLink to="/" end className={navClass}>
             Painel
           </NavLink>
+          <NavLink to="/buscas" className={navClass}>
+            Buscas
+          </NavLink>
           <NavLink to="/fila" className={navClass}>
             Fila do dia
           </NavLink>

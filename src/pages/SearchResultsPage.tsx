@@ -1,0 +1,360 @@
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toProblem } from '../api/problem'
+import {
+  discardResult,
+  fetchResults,
+  getSearch,
+  importResult,
+  importResults,
+  type ImportOutcome,
+  type ResultQuery,
+  type SearchResult,
+} from '../api/searches'
+import { PHONE_TYPE_LABELS } from '../clients/constants'
+import { knownLabel, SEARCH_STATUS_LABELS, WEBSITE_LABELS } from '../search/labels'
+import forms from '../styles/forms.module.css'
+import styles from '../search/Search.module.css'
+
+type SortKey = 'score' | 'displayName' | 'rating' | 'ratingCount'
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'score', label: 'Score' },
+  { key: 'displayName', label: 'Nome' },
+  { key: 'rating', label: 'Nota' },
+  { key: 'ratingCount', label: 'Avaliações' },
+]
+
+/** O cadastro deste negócio: importado nesta busca ou em outra (known_place). */
+function clientOf(r: SearchResult): string | null {
+  if (r.importedClientId) return r.importedClientId
+  if (r.known && (r.known.status === 'IMPORTADO' || r.known.status === 'CONTATADO')) return r.known.clientId
+  return null
+}
+
+function compare(a: SearchResult, b: SearchResult, key: SortKey): number {
+  if (key === 'displayName') return a.displayName.localeCompare(b.displayName, 'pt-BR')
+  return (b[key] ?? -1) - (a[key] ?? -1) // números: maior primeiro
+}
+
+/**
+ * Resultados de uma busca (HANDOFF §4.2, passos 4–7): acompanha até concluir (polling de 2 s),
+ * lista com badge de site, telefone, nota e score, marca quem já foi visto/contatado em buscas
+ * anteriores e importa (um ou em lote) para o cadastro.
+ */
+export function SearchResultsPage() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [filters, setFilters] = useState<ResultQuery | null>(null)
+  const [sort, setSort] = useState<SortKey>('score')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [error, setError] = useState<string | null>(null)
+  const [batch, setBatch] = useState<{ imported: ImportOutcome[]; skipped: ImportOutcome[] } | null>(null)
+
+  const search = useQuery({
+    queryKey: ['search', id],
+    queryFn: () => getSearch(id),
+    refetchInterval: (query) => (query.state.data?.status === 'RUNNING' ? 2000 : false),
+  })
+
+  // Filtros começam pelos do formulário da busca; mudar aqui não gasta requisição.
+  const s = search.data
+  const effective: ResultQuery = filters ?? {
+    semSite: s?.filters?.semSite ?? false,
+    comTelefone: s?.filters?.comTelefone ?? false,
+    notaMin: s?.filters?.notaMin ?? null,
+    minAvaliacoes: s?.filters?.minAvaliacoes ?? null,
+    descartados: false,
+  }
+
+  const results = useQuery({
+    queryKey: ['search-results', id, effective, s?.status, s?.resultsCount],
+    queryFn: () => fetchResults(id, effective),
+    enabled: !!s,
+  })
+
+  const sorted = useMemo(
+    () => [...(results.data ?? [])].sort((a, b) => compare(a, b, sort) || b.score - a.score),
+    [results.data, sort],
+  )
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['search-results', id] })
+    queryClient.invalidateQueries({ queryKey: ['search', id] })
+    queryClient.invalidateQueries({ queryKey: ['clients'] })
+  }
+
+  const importOne = useMutation({
+    mutationFn: (resultId: string) => importResult(id, resultId),
+    onMutate: () => setError(null),
+    onSuccess: ({ clientId }) => {
+      refresh()
+      navigate(`/clientes/${clientId}`) // completar o cadastro (tema, foto, serviços)
+    },
+    onError: (e) => setError(toProblem(e).detail),
+  })
+
+  const importMany = useMutation({
+    mutationFn: (ids: string[]) => importResults(id, ids),
+    onMutate: () => {
+      setError(null)
+      setBatch(null)
+    },
+    onSuccess: (outcome) => {
+      setBatch(outcome)
+      setSelected(new Set())
+      refresh()
+    },
+    onError: (e) => setError(toProblem(e).detail),
+  })
+
+  const discard = useMutation({
+    mutationFn: ({ resultId, discarded }: { resultId: string; discarded: boolean }) => discardResult(resultId, discarded),
+    onSuccess: refresh,
+    onError: (e) => setError(toProblem(e).detail),
+  })
+
+  if (search.isPending) return <p className={forms.hint}>Carregando…</p>
+  if (search.isError) {
+    return (
+      <p className={forms.alert} role="alert">
+        {toProblem(search.error).detail}
+      </p>
+    )
+  }
+
+  const data = search.data!
+  const running = data.status === 'RUNNING'
+  const importable = sorted.filter((r) => !clientOf(r) && !r.discarded && !r.doNotContact && r.phone)
+  const toggle = (resultId: string) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(resultId)) next.delete(resultId)
+      else next.add(resultId)
+      return next
+    })
+  const setFilter = (patch: ResultQuery) => setFilters({ ...effective, ...patch })
+
+  return (
+    <section className={styles.page}>
+      <div>
+        <Link to="/buscas" className={forms.hint}>
+          ← Buscas
+        </Link>
+        <h1 className={styles.title}>{data.textQuery}</h1>
+        <p className={forms.hint} role="status">
+          {SEARCH_STATUS_LABELS[data.status]} · {data.resultsCount} resultado(s) · {data.importedCount} importado(s) ·{' '}
+          {data.requestsUsed} requisição(ões)
+        </p>
+      </div>
+
+      {data.error && (
+        <p className={data.status === 'FAILED' ? forms.alert : forms.warning} role="alert">
+          {data.error}
+        </p>
+      )}
+      {error && (
+        <p className={forms.alert} role="alert">
+          {error}
+        </p>
+      )}
+      {batch && (
+        <div className={forms.success} role="status">
+          {batch.imported.length} importado(s).
+          {batch.skipped.length > 0 && (
+            <ul className={styles.skipped}>
+              {batch.skipped.map((o) => (
+                <li key={o.resultId}>
+                  {o.businessName}: {o.error}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className={styles.toolbar}>
+        <label className={forms.checkbox}>
+          <input type="checkbox" checked={!!effective.semSite} onChange={(e) => setFilter({ semSite: e.target.checked })} />{' '}
+          Só sem site
+        </label>
+        <label className={forms.checkbox}>
+          <input
+            type="checkbox"
+            checked={!!effective.comTelefone}
+            onChange={(e) => setFilter({ comTelefone: e.target.checked })}
+          />{' '}
+          Só com telefone
+        </label>
+        <label className={forms.checkbox}>
+          Nota mín.{' '}
+          <input
+            type="number"
+            min={0}
+            max={5}
+            step={0.1}
+            className={`${forms.input} ${styles.small}`}
+            value={effective.notaMin ?? ''}
+            onChange={(e) => setFilter({ notaMin: e.target.value === '' ? null : Number(e.target.value) })}
+          />
+        </label>
+        <label className={forms.checkbox}>
+          Avaliações mín.{' '}
+          <input
+            type="number"
+            min={0}
+            className={`${forms.input} ${styles.small}`}
+            value={effective.minAvaliacoes ?? ''}
+            onChange={(e) => setFilter({ minAvaliacoes: e.target.value === '' ? null : Number(e.target.value) })}
+          />
+        </label>
+        <label className={forms.checkbox}>
+          <input
+            type="checkbox"
+            checked={!!effective.descartados}
+            onChange={(e) => setFilter({ descartados: e.target.checked })}
+          />{' '}
+          Mostrar descartados
+        </label>
+        <label className={forms.checkbox}>
+          Ordenar por{' '}
+          <select className={`${forms.input} ${styles.small}`} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            {SORTS.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={forms.button}
+          disabled={selected.size === 0 || importMany.isPending}
+          onClick={() => importMany.mutate([...selected])}
+        >
+          Importar selecionados ({selected.size})
+        </button>
+      </div>
+
+      {running && <p className={forms.hint}>Buscando no Google… a lista aparece aqui sozinha.</p>}
+      {!running && sorted.length === 0 && <p className={forms.hint}>Nenhum resultado com estes filtros.</p>}
+
+      {sorted.length > 0 && (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label="Selecionar todos os importáveis"
+                    checked={importable.length > 0 && importable.every((r) => selected.has(r.id))}
+                    onChange={(e) => setSelected(e.target.checked ? new Set(importable.map((r) => r.id)) : new Set())}
+                  />
+                </th>
+                <th>Estabelecimento</th>
+                <th>Telefone</th>
+                <th>Site</th>
+                <th>Nota</th>
+                <th>Score</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((r) => (
+                <ResultRow
+                  key={r.id}
+                  result={r}
+                  selected={selected.has(r.id)}
+                  selectable={importable.includes(r)}
+                  busy={importOne.isPending || discard.isPending}
+                  onToggle={() => toggle(r.id)}
+                  onImport={() => importOne.mutate(r.id)}
+                  onDiscard={(discarded) => discard.mutate({ resultId: r.id, discarded })}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <footer className={styles.attribution}>Dados: Google Maps</footer>
+    </section>
+  )
+}
+
+function ResultRow({
+  result: r,
+  selected,
+  selectable,
+  busy,
+  onToggle,
+  onImport,
+  onDiscard,
+}: {
+  result: SearchResult
+  selected: boolean
+  selectable: boolean
+  busy: boolean
+  onToggle: () => void
+  onImport: () => void
+  onDiscard: (discarded: boolean) => void
+}) {
+  return (
+    <tr className={r.discarded ? styles.discarded : undefined}>
+      <td>
+        <input type="checkbox" aria-label={`Selecionar ${r.displayName}`} checked={selected} disabled={!selectable} onChange={onToggle} />
+      </td>
+      <td>
+        <div className={styles.nameCell}>
+          <strong>{r.displayName}</strong>
+          {r.known && <span className={styles.known}>{knownLabel(r.known)}</span>}
+          {r.doNotContact && <span className={styles.dnc}>Não contatar</span>}
+          <span className={forms.hint}>{r.formattedAddress}</span>
+        </div>
+      </td>
+      <td className={styles.nowrap}>
+        {r.phone ?? <span className={forms.hint}>sem telefone</span>}
+        {r.phoneType && <span className={forms.hint}> · {PHONE_TYPE_LABELS[r.phoneType] ?? r.phoneType}</span>}
+      </td>
+      <td>
+        <span className={`${styles.badge} ${styles[`site${r.websiteKind}`]}`}>{WEBSITE_LABELS[r.websiteKind]}</span>
+        {r.websiteUri && (
+          <a href={r.websiteUri} target="_blank" rel="noopener noreferrer" className={styles.external}>
+            abrir
+          </a>
+        )}
+      </td>
+      <td>
+        {r.rating ?? '—'}
+        <span className={forms.hint}> ({r.ratingCount ?? 0})</span>
+        {r.googleMapsUri && (
+          <a href={r.googleMapsUri} target="_blank" rel="noopener noreferrer" className={styles.external}>
+            Maps
+          </a>
+        )}
+      </td>
+      <td>
+        <strong>{r.score}</strong>
+      </td>
+      <td>
+        <div className={styles.actions}>
+        {clientOf(r) ? (
+          <Link to={`/clientes/${clientOf(r)}`}>Abrir cadastro</Link>
+        ) : (
+          <button type="button" className={forms.buttonSecondary} disabled={busy || r.discarded || r.doNotContact || !r.phone} onClick={onImport}>
+            Importar
+          </button>
+        )}
+        {!clientOf(r) && (
+          <button type="button" className={forms.linkButton} disabled={busy} onClick={() => onDiscard(!r.discarded)}>
+            {r.discarded ? 'Restaurar' : 'Descartar'}
+          </button>
+        )}
+        </div>
+      </td>
+    </tr>
+  )
+}

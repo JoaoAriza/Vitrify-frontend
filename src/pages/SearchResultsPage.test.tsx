@@ -1,0 +1,180 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SearchResultsPage } from './SearchResultsPage'
+import {
+  discardResult,
+  fetchResults,
+  getSearch,
+  importResult,
+  importResults,
+  type Search,
+  type SearchResult,
+} from '../api/searches'
+import { httpError } from '../test/http'
+import { renderRoutes } from '../test/renderRoutes'
+
+vi.mock('../api/searches', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/searches')>()),
+  getSearch: vi.fn(),
+  fetchResults: vi.fn(),
+  importResult: vi.fn(),
+  importResults: vi.fn(),
+  discardResult: vi.fn(),
+}))
+
+const SEARCH: Search = {
+  id: 's1',
+  countryCode: 'BR',
+  countryName: 'Brasil',
+  region: 'PR',
+  city: 'Maringá',
+  district: null,
+  categoryLabel: 'padaria',
+  placesType: 'bakery',
+  textQuery: 'padaria, Maringá, PR, Brasil',
+  filters: { semSite: true, comTelefone: false, notaMin: null, minAvaliacoes: null },
+  status: 'DONE',
+  requestsUsed: 3,
+  resultsCount: 3,
+  importedCount: 0,
+  error: null,
+  createdAt: '2026-11-28T15:00:00Z',
+  finishedAt: '2026-11-28T15:00:05Z',
+}
+
+function result(overrides: Partial<SearchResult>): SearchResult {
+  return {
+    id: 'r1',
+    placeId: 'p1',
+    displayName: 'Padaria Pão Quente',
+    formattedAddress: 'Av. Brasil, 100, Maringá',
+    phone: '+55 44 99999-1111',
+    phoneType: 'MOBILE',
+    whatsappLikely: true,
+    websiteUri: null,
+    websiteKind: 'NONE',
+    rating: 4.6,
+    ratingCount: 120,
+    primaryType: 'bakery',
+    googleMapsUri: 'https://maps.google.com/?cid=1',
+    score: 70,
+    discarded: false,
+    importedClientId: null,
+    doNotContact: false,
+    known: null,
+    ...overrides,
+  }
+}
+
+const RESULTS = [
+  result({}),
+  result({
+    id: 'r2',
+    placeId: 'p2',
+    displayName: 'Panificadora Estrela',
+    websiteKind: 'SOCIAL',
+    websiteUri: 'https://instagram.com/estrela',
+    score: 30,
+    known: { status: 'CONTATADO', since: '2026-11-12T13:00:00Z', clientId: 'c9' },
+    importedClientId: 'c9',
+  }),
+  result({ id: 'r3', placeId: 'p3', displayName: 'Padaria Bom Dia', phone: null, phoneType: null, score: 40 }),
+]
+
+function renderPage() {
+  return renderRoutes(
+    [
+      { path: '/buscas/:id', element: <SearchResultsPage /> },
+      { path: '/clientes/:id', element: <p>cadastro aberto</p> },
+    ],
+    '/buscas/s1',
+  )
+}
+
+describe('SearchResultsPage', () => {
+  beforeEach(() => {
+    vi.mocked(getSearch).mockReset().mockResolvedValue(SEARCH)
+    vi.mocked(fetchResults).mockReset().mockResolvedValue(RESULTS)
+    vi.mocked(importResult).mockReset()
+    vi.mocked(importResults).mockReset()
+    vi.mocked(discardResult).mockReset()
+  })
+
+  it('lista com badges, marca de já contatado e a atribuição do Google', async () => {
+    renderPage()
+
+    const row = (await screen.findByText('Panificadora Estrela')).closest('tr')!
+    expect(within(row).getByText('Só rede social')).toBeInTheDocument()
+    expect(within(row).getByText('Já contatado em 12/11')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: 'Abrir cadastro' })).toHaveAttribute('href', '/clientes/c9')
+    expect(screen.getByText('Dados: Google Maps')).toBeInTheDocument()
+    // Começa com os filtros do formulário da busca.
+    expect(fetchResults).toHaveBeenCalledWith('s1', expect.objectContaining({ semSite: true }))
+  })
+
+  it('ordena por score e sem telefone não dá para importar', async () => {
+    renderPage()
+
+    await screen.findByText('Padaria Pão Quente')
+    const names = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1].textContent)
+    expect(names[0]).toContain('Padaria Pão Quente')
+    expect(names[1]).toContain('Padaria Bom Dia')
+    const noPhone = screen.getByText('Padaria Bom Dia').closest('tr')!
+    expect(within(noPhone).getByRole('button', { name: 'Importar' })).toBeDisabled()
+  })
+
+  it('importar abre o cadastro pré-preenchido', async () => {
+    vi.mocked(importResult).mockResolvedValue({ clientId: 'novo', alreadyImported: false })
+    const user = userEvent.setup()
+    renderPage()
+
+    const row = (await screen.findByText('Padaria Pão Quente')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Importar' }))
+
+    expect(importResult).toHaveBeenCalledWith('s1', 'r1')
+    expect(await screen.findByText('cadastro aberto')).toBeInTheDocument()
+  })
+
+  it('importar em lote mostra quem ficou de fora e por quê', async () => {
+    vi.mocked(importResults).mockResolvedValue({
+      imported: [{ resultId: 'r1', businessName: 'Padaria Pão Quente', clientId: 'c1', alreadyImported: false, error: null }],
+      skipped: [
+        { resultId: 'rx', businessName: 'Padaria X', clientId: null, alreadyImported: false, error: 'Na lista "não contatar".' },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByLabelText('Selecionar todos os importáveis'))
+    await user.click(screen.getByRole('button', { name: 'Importar selecionados (1)' }))
+
+    expect(importResults).toHaveBeenCalledWith('s1', ['r1'])
+    expect(await screen.findByText(/1 importado/)).toBeInTheDocument()
+    expect(screen.getByText('Padaria X: Na lista "não contatar".')).toBeInTheDocument()
+  })
+
+  it('busca em andamento atualiza sozinha e falha mostra o motivo', async () => {
+    vi.mocked(getSearch)
+      .mockResolvedValueOnce({ ...SEARCH, status: 'RUNNING', resultsCount: 0 })
+      .mockResolvedValue({ ...SEARCH, status: 'FAILED', error: 'O Google recusou a chave — HTTP 403.' })
+    vi.mocked(fetchResults).mockResolvedValue([])
+    renderPage()
+
+    expect(await screen.findByText(/Buscando no Google/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/recusou a chave/)).toBeInTheDocument(), { timeout: 4000 })
+  })
+
+  it('descartar some da lista (e importar com erro mostra o motivo)', async () => {
+    vi.mocked(discardResult).mockResolvedValue({ ...RESULTS[0], discarded: true })
+    vi.mocked(importResult).mockRejectedValue(httpError(409, { detail: 'Sem telefone no Google.' }))
+    const user = userEvent.setup()
+    renderPage()
+
+    const row = (await screen.findByText('Padaria Pão Quente')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Importar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem telefone no Google.')
+    await user.click(within(row).getByRole('button', { name: 'Descartar' }))
+    expect(discardResult).toHaveBeenCalledWith('r1', true)
+  })
+})

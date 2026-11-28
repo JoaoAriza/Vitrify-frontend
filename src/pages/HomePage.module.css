@@ -41,3 +41,7 @@
 .dot[data-tone='down'] {
   background: var(--color-danger);
 }
+
+.card + .card {
+  margin-top: var(--space-4);
+}
