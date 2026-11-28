@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { fetchContactPreview, sendContact } from '../api/contacts'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { fetchContactPreview } from '../api/contacts'
 import { toProblem } from '../api/problem'
+import { openQueueItem, pinToQueue, QUEUE_KEY } from '../api/queue'
 import { LOCALE_LABELS, TEMPLATES } from '../clients/constants'
 import forms from '../styles/forms.module.css'
 import type { SentState } from './SentNotice'
-import { copyImageToClipboard, openBlankTab, sendTabTo } from './whatsapp'
+import { openFirstContact } from './sendFlow'
 import styles from './Contact.module.css'
 
 interface FirstContactPanelProps {
@@ -14,44 +16,52 @@ interface FirstContactPanelProps {
 }
 
 /**
- * Primeiro contato (HANDOFF §4.5/§4.9). O backend decide se pode (limite, intervalo, não
- * contatar, já contatado) — a tela só mostra os motivos e nunca recebe o link antes do envio.
+ * Primeiro contato (HANDOFF §4.5/§4.9). Só sai pela Fila do dia: "Enviar agora" fixa o
+ * cliente na fila de hoje e abre o item, passando pela mesma trava (limite, intervalo,
+ * janelas, não contatar, já contatado). A tela só mostra os motivos; o backend decide.
  */
 export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) {
+  const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
+  const [pinned, setPinned] = useState(false)
 
   const preview = useQuery({
     queryKey: ['contact-preview', clientId, 'AMOSTRA'],
     queryFn: () => fetchContactPreview(clientId, 'AMOSTRA'),
-    // Bloqueado pelo intervalo: atualiza sozinho até liberar.
-    refetchInterval: (query) => (query.state.data?.nextAllowedAt ? 10_000 : false),
+    // Esperando intervalo ou janela: atualiza sozinho até liberar.
+    refetchInterval: (query) =>
+      query.state.data?.nextAllowedAt || query.state.data?.windowOpensAt ? 15_000 : false,
   })
 
   const send = useMutation({
-    mutationFn: async () => {
-      const data = preview.data!
-      // 1) Copia o PNG enquanto esta aba ainda tem o foco.
-      let copied = false
-      if (data.showcase) {
-        try {
-          await copyImageToClipboard(data.showcase.pngUrl)
-          copied = true
-        } catch {
-          copied = false
-        }
-      }
-      // 2) Aba nova ainda dentro do clique; 3) o backend registra (ou recusa) e dá o link.
-      const tab = openBlankTab()
-      try {
-        const sent = await sendContact(clientId, { kind: 'AMOSTRA', showcaseId: data.showcase?.id })
-        return { sent, copied, tabOpened: sendTabTo(tab, sent.url) }
-      } catch (e) {
-        tab?.close()
-        throw e
-      }
-    },
+    mutationFn: () =>
+      openFirstContact(preview.data?.showcase?.pngUrl ?? null, async () => {
+        const item = await pinToQueue(clientId)
+        return openQueueItem(item.id)
+      }),
     onMutate: () => setError(null),
-    onSuccess: onSent,
+    onSuccess: (state) => {
+      queryClient.invalidateQueries({ queryKey: QUEUE_KEY })
+      onSent(state)
+    },
+    onError: (e) => {
+      // Pode ter ficado fixado na fila mesmo sem sair (fora da janela, intervalo).
+      queryClient.invalidateQueries({ queryKey: QUEUE_KEY })
+      setError(toProblem(e).detail)
+    },
+  })
+
+  const pin = useMutation({
+    mutationFn: () => pinToQueue(clientId),
+    onMutate: () => {
+      setError(null)
+      setPinned(false)
+    },
+    onSuccess: () => {
+      setPinned(true)
+      queryClient.invalidateQueries({ queryKey: QUEUE_KEY })
+      queryClient.invalidateQueries({ queryKey: ['client', clientId] })
+    },
     onError: (e) => setError(toProblem(e).detail),
   })
 
@@ -77,6 +87,12 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
           Hoje: {p.sentToday} de {p.dailyCap}
         </span>
       </div>
+
+      {p.brakeReason && (
+        <p className={forms.warning} role="alert">
+          {p.brakeReason}
+        </p>
+      )}
 
       {p.blockers.length > 0 && (
         <ul className={styles.blockers} aria-label="O que impede o envio">
@@ -117,11 +133,25 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
         >
           {send.isPending ? 'Abrindo…' : 'Enviar agora'}
         </button>
-        <span className={forms.hint}>
-          Copia a imagem e abre o WhatsApp com o texto. Você envia o texto e cola a imagem (Ctrl+V).
-        </span>
+        <button
+          type="button"
+          className={forms.buttonSecondary}
+          disabled={pin.isPending || send.isPending}
+          onClick={() => pin.mutate()}
+        >
+          Fixar na fila de hoje
+        </button>
       </div>
+      <p className={forms.hint}>
+        “Enviar agora” copia a imagem e abre o WhatsApp com o texto: envie o texto e cole a imagem (Ctrl+V). Fora da
+        janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.
+      </p>
 
+      {pinned && (
+        <p className={forms.success} role="status">
+          Fixado no topo da <Link to="/fila">Fila do dia</Link>.
+        </p>
+      )}
       {error && (
         <p className={forms.alert} role="alert">
           {error}

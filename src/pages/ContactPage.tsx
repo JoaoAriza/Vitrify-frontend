@@ -29,6 +29,8 @@ export function ContactPage() {
       queryClient.invalidateQueries({ queryKey: ['contact-preview', id] }),
       queryClient.invalidateQueries({ queryKey: ['client', id] }),
       queryClient.invalidateQueries({ queryKey: ['clients'] }),
+      // Envio desfeito/registrado aqui também muda a Fila do dia (e o contador do topo).
+      queryClient.invalidateQueries({ queryKey: ['queue'] }),
     ])
 
   const block = useMutation({

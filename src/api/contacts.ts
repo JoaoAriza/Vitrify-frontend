@@ -28,6 +28,11 @@ export interface ContactPreview {
   sentToday: number
   dailyCap: number
   nextAllowedAt: string | null
+  /** Janela do cliente fechada agora: quando abre (no relógio absoluto). */
+  windowOpensAt: string | null
+  windowClosesAt: string | null
+  /** Freio de qualidade ligado: o motivo e até quando. */
+  brakeReason: string | null
 }
 
 export interface SentContact {
@@ -64,7 +69,7 @@ export async function fetchContactPreview(
   return data
 }
 
-/** Registra o envio e devolve o link (o primeiro contato passa pela trava no backend). */
+/** Registra uma mensagem de conversa (TEXTO) e devolve o link. O primeiro contato sai pela Fila do dia. */
 export async function sendContact(
   clientId: string,
   body: { kind: ContactKind; showcaseId?: string | null; templateId?: string | null },

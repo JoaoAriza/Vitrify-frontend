@@ -3,14 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContactPage } from './ContactPage'
 import { getClient, type Client } from '../api/clients'
-import {
-  fetchContactPreview,
-  fetchContacts,
-  sendContact,
-  undoContact,
-  type ContactPreview,
-  type ContactRecord,
-} from '../api/contacts'
+import { fetchContactPreview, fetchContacts, undoContact, type ContactPreview, type ContactRecord } from '../api/contacts'
+import { openQueueItem, pinToQueue, type QueueItem, type QueueOpened } from '../api/queue'
 import { listTemplates } from '../api/templates'
 import { copyImageToClipboard, openBlankTab } from '../contact/whatsapp'
 import { httpError } from '../test/http'
@@ -22,6 +16,11 @@ vi.mock('../api/contacts', () => ({
   fetchContacts: vi.fn(),
   sendContact: vi.fn(),
   undoContact: vi.fn(),
+}))
+vi.mock('../api/queue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/queue')>()),
+  pinToQueue: vi.fn(),
+  openQueueItem: vi.fn(),
 }))
 vi.mock('../api/templates', () => ({ listTemplates: vi.fn() }))
 vi.mock('../api/doNotContact', () => ({ addClientToDoNotContact: vi.fn() }))
@@ -55,6 +54,25 @@ const PREVIEW: ContactPreview = {
   sentToday: 3,
   dailyCap: 20,
   nextAllowedAt: null,
+  windowOpensAt: null,
+  windowClosesAt: null,
+  brakeReason: null,
+}
+
+const PINNED = { id: 'item1', clientId: 'c1' } as QueueItem
+
+function opened(overrides: Partial<QueueOpened> = {}): QueueOpened {
+  return {
+    contactId: 'k1',
+    itemId: 'item1',
+    waUrl: 'https://wa.me/5544999998888?text=Ol%C3%A1',
+    pngUrl: '/api/showcases/s1/png?device=mobile',
+    message: 'Olá',
+    locale: 'pt-BR',
+    sentAt: new Date().toISOString(),
+    undoUntil: new Date(Date.now() + 10_000).toISOString(),
+    ...overrides,
+  }
 }
 
 function fakeTab() {
@@ -70,7 +88,8 @@ describe('ContactPage', () => {
     vi.mocked(getClient).mockReset().mockResolvedValue(CLIENT)
     vi.mocked(fetchContacts).mockReset().mockResolvedValue([])
     vi.mocked(fetchContactPreview).mockReset().mockResolvedValue(PREVIEW)
-    vi.mocked(sendContact).mockReset()
+    vi.mocked(pinToQueue).mockReset().mockResolvedValue(PINNED)
+    vi.mocked(openQueueItem).mockReset()
     vi.mocked(undoContact).mockReset()
     vi.mocked(listTemplates).mockReset().mockResolvedValue([])
     vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
@@ -98,19 +117,10 @@ describe('ContactPage', () => {
     expect(screen.getByRole('button', { name: 'Enviar agora' })).toBeDisabled()
   })
 
-  it('enviar: copia o PNG, abre a aba, registra e oferece desfazer', async () => {
+  it('enviar agora: copia o PNG, abre a aba, fixa na fila, abre o item e oferece desfazer', async () => {
     const tab = fakeTab()
     vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
-    vi.mocked(sendContact).mockResolvedValue({
-      contactId: 'k1',
-      kind: 'AMOSTRA',
-      url: 'https://wa.me/5544999998888?text=Ol%C3%A1',
-      message: 'Olá',
-      locale: 'pt-BR',
-      showcase: PREVIEW.showcase,
-      sentAt: new Date().toISOString(),
-      undoUntil: new Date(Date.now() + 10_000).toISOString(),
-    })
+    vi.mocked(openQueueItem).mockResolvedValue(opened())
     vi.mocked(undoContact).mockResolvedValue({ id: 'k1', undone: true } as ContactRecord)
     const user = userEvent.setup()
     renderPage()
@@ -118,7 +128,8 @@ describe('ContactPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Enviar agora' }))
 
     expect(copyImageToClipboard).toHaveBeenCalledWith('/api/showcases/s1/png?device=mobile')
-    expect(sendContact).toHaveBeenCalledWith('c1', { kind: 'AMOSTRA', showcaseId: 's1' })
+    expect(pinToQueue).toHaveBeenCalledWith('c1')
+    expect(openQueueItem).toHaveBeenCalledWith('item1')
     expect(tab.location.href).toBe('https://wa.me/5544999998888?text=Ol%C3%A1')
     expect(tab.opener).toBeNull()
     expect(await screen.findByText(/Primeiro contato registrado/)).toBeInTheDocument()
@@ -131,7 +142,7 @@ describe('ContactPage', () => {
   it('backend recusa (409): fecha a aba vazia e mostra o motivo', async () => {
     const tab = fakeTab()
     vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
-    vi.mocked(sendContact).mockRejectedValue(
+    vi.mocked(openQueueItem).mockRejectedValue(
       httpError(409, { detail: 'Intervalo mínimo de 3 min entre primeiros contatos: o próximo libera às 10:03:00.' }),
     )
     renderPage()
@@ -145,16 +156,7 @@ describe('ContactPage', () => {
   it('aba bloqueada pelo navegador: o envio vale e aparece o link para abrir', async () => {
     vi.mocked(openBlankTab).mockReturnValue(null)
     vi.mocked(copyImageToClipboard).mockRejectedValue(new Error('sem permissão'))
-    vi.mocked(sendContact).mockResolvedValue({
-      contactId: 'k1',
-      kind: 'AMOSTRA',
-      url: 'https://wa.me/5544999998888',
-      message: '',
-      locale: 'pt-BR',
-      showcase: PREVIEW.showcase,
-      sentAt: new Date().toISOString(),
-      undoUntil: new Date(Date.now() + 10_000).toISOString(),
-    })
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ waUrl: 'https://wa.me/5544999998888', message: '' }))
     renderPage()
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Enviar agora' }))
@@ -164,6 +166,25 @@ describe('ContactPage', () => {
       'https://wa.me/5544999998888',
     )
     expect(screen.getByText(/use “Baixar PNG”/)).toBeInTheDocument()
+  })
+
+  it('fora da janela: fixar põe o cliente no topo da fila de hoje', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({
+      ...PREVIEW,
+      canSend: false,
+      blockers: ['Fora da janela de envio agora: a próxima abre às 14:00.'],
+      windowOpensAt: '2026-12-02T17:00:00Z',
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/Fora da janela de envio agora/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar agora' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Fixar na fila de hoje' }))
+
+    expect(pinToQueue).toHaveBeenCalledWith('c1')
+    expect(await screen.findByText(/Fixado no topo da/)).toBeInTheDocument()
+    expect(openQueueItem).not.toHaveBeenCalled()
   })
 
   it('depois do primeiro contato mostra a conversa e o histórico', async () => {

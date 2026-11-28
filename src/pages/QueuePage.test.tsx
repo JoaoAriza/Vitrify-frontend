@@ -1,0 +1,216 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueuePage } from './QueuePage'
+import {
+  fetchQueueToday,
+  generateQueue,
+  moveQueueItem,
+  openQueueItem,
+  pinToQueue,
+  skipQueueItem,
+  startQueue,
+  type QueueItem,
+  type QueueToday,
+} from '../api/queue'
+import { copyImageToClipboard, openBlankTab } from '../contact/whatsapp'
+import { httpError } from '../test/http'
+import { renderRoutes } from '../test/renderRoutes'
+
+vi.mock('../api/queue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/queue')>()),
+  fetchQueueToday: vi.fn(),
+  generateQueue: vi.fn(),
+  startQueue: vi.fn(),
+  pauseQueue: vi.fn(),
+  resumeQueue: vi.fn(),
+  skipQueueItem: vi.fn(),
+  replaceQueueItem: vi.fn(),
+  moveQueueItem: vi.fn(),
+  pinToQueue: vi.fn(),
+  openQueueItem: vi.fn(),
+}))
+vi.mock('../api/contacts', () => ({ undoContact: vi.fn() }))
+vi.mock('../contact/whatsapp', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../contact/whatsapp')>()),
+  copyImageToClipboard: vi.fn(),
+  openBlankTab: vi.fn(),
+}))
+
+function item(overrides: Partial<QueueItem>): QueueItem {
+  return {
+    id: 'i1',
+    clientId: 'c1',
+    businessName: 'Padaria da Vila',
+    category: 'Padaria',
+    city: 'Maringá',
+    countryCode: 'BR',
+    locale: 'pt-BR',
+    clientTimeZone: 'America/Sao_Paulo',
+    status: 'NA_FILA',
+    reason: 'SCORE',
+    position: 1,
+    postponeCount: 0,
+    priorityScore: 0,
+    releasedAt: null,
+    sentAt: null,
+    skipReason: null,
+    message: 'Olá! Tudo bem? Meu nome é João…',
+    showcaseId: 's1',
+    pngUrl: '/api/showcases/s1/png?device=mobile',
+    windowOpen: true,
+    windowClosesAt: '2026-12-02T14:30:00Z',
+    windowOpensAt: null,
+    blockers: [],
+    contactId: null,
+    undoUntil: null,
+    ...overrides,
+  }
+}
+
+function queue(overrides: Partial<QueueToday> = {}): QueueToday {
+  return {
+    date: '2026-12-02',
+    status: 'EM_ANDAMENTO',
+    generatedAt: '2026-12-02T10:00:00Z',
+    startedAt: '2026-12-02T11:00:00Z',
+    generatesAt: '07:00:00',
+    ownerTimeZone: 'America/Sao_Paulo',
+    sentToday: 7,
+    dailyCap: 20,
+    configuredCap: 20,
+    brakeActive: false,
+    brakeReason: null,
+    nextAllowedAt: null,
+    nextReleaseAt: null,
+    items: [],
+    review: [],
+    ...overrides,
+  }
+}
+
+const RELEASED = item({ id: 'r1', clientId: 'cr', businessName: 'Pastelaria PT', status: 'LIBERADO', locale: 'pt-PT' })
+const A = item({ id: 'a', clientId: 'ca', businessName: 'Padaria A', position: 2, reason: 'ADIADO', postponeCount: 1 })
+const B = item({
+  id: 'b',
+  clientId: 'cb',
+  businessName: 'Barbearia B',
+  position: 3,
+  windowOpen: false,
+  windowClosesAt: null,
+  windowOpensAt: '2026-12-02T17:00:00Z',
+})
+
+function renderPage() {
+  return renderRoutes([{ path: '/fila', element: <QueuePage /> }], '/fila')
+}
+
+describe('QueuePage', () => {
+  beforeEach(() => {
+    vi.mocked(fetchQueueToday).mockReset().mockResolvedValue(queue({ items: [RELEASED, A, B] }))
+    for (const fn of [generateQueue, startQueue, skipQueueItem, moveQueueItem, pinToQueue, openQueueItem]) {
+      vi.mocked(fn).mockReset()
+    }
+    vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
+    vi.mocked(openBlankTab).mockReset()
+  })
+
+  it('mostra o contador, o liberado e quem está na fila com a janela de cada um', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Agora: Pastelaria PT' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Enviados hoje 7/20 · liberado: Pastelaria PT')
+    const waiting = within(screen.getByRole('list'))
+    expect(waiting.getAllByRole('listitem')).toHaveLength(2)
+    expect(waiting.getByText('Adiado 1×')).toBeInTheDocument()
+    // 17:00Z = 14:00 em São Paulo (com o dia da semana se não for hoje no relógio da máquina).
+    expect(waiting.getByText(/^Janela abre (\S+ )?14:00$/)).toBeInTheDocument()
+  })
+
+  it('abrir WhatsApp: copia o PNG, abre a aba, registra no backend e oferece desfazer', async () => {
+    const tab = { closed: false, opener: {} as unknown, location: { href: '' }, close: vi.fn() }
+    vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue({
+      contactId: 'k1',
+      itemId: 'r1',
+      waUrl: 'https://wa.me/351912345678?text=Ol%C3%A1',
+      pngUrl: RELEASED.pngUrl!,
+      message: 'Olá',
+      locale: 'pt-PT',
+      sentAt: new Date().toISOString(),
+      undoUntil: new Date(Date.now() + 10_000).toISOString(),
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir WhatsApp' }))
+
+    expect(copyImageToClipboard).toHaveBeenCalledWith(RELEASED.pngUrl)
+    expect(openQueueItem).toHaveBeenCalledWith('r1')
+    expect(tab.location.href).toBe('https://wa.me/351912345678?text=Ol%C3%A1')
+    expect(await screen.findByRole('button', { name: /Desfazer \(\d+ s\)/ })).toBeInTheDocument()
+  })
+
+  it('trava do backend recusa: fecha a aba vazia e mostra o motivo', async () => {
+    const tab = { closed: false, opener: {}, location: { href: '' }, close: vi.fn() }
+    vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
+    vi.mocked(openQueueItem).mockRejectedValue(
+      httpError(409, { detail: 'Limite de 20 primeiros contatos por dia atingido (20 hoje). Libera amanhã.' }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir WhatsApp' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Limite de 20 primeiros contatos')
+    expect(tab.close).toHaveBeenCalled()
+  })
+
+  it('revisão: subir, pular e o enviar-agora de quem está fora da janela fica desabilitado', async () => {
+    vi.mocked(moveQueueItem).mockResolvedValue(queue({ items: [RELEASED, B, A] }))
+    vi.mocked(skipQueueItem).mockResolvedValue(queue({ items: [RELEASED, B] }))
+    const user = userEvent.setup()
+    renderPage()
+
+    const rowB = (await screen.findByText('Barbearia B')).closest('li')!
+    expect(within(rowB).getByRole('button', { name: 'Enviar agora' })).toBeDisabled()
+    await user.click(within(rowB).getByRole('button', { name: 'Subir Barbearia B' }))
+    expect(moveQueueItem).toHaveBeenCalledWith('b', 1)
+
+    const rowA = (await screen.findByText('Padaria A')).closest('li')!
+    await user.click(within(rowA).getByRole('button', { name: 'Pular' }))
+    expect(skipQueueItem).toHaveBeenCalledWith('a')
+    await waitFor(() => expect(screen.queryByText('Padaria A')).not.toBeInTheDocument())
+  })
+
+  it('antes da geração: diz o horário e oferece gerar agora; gerada: iniciar o dia', async () => {
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ status: null, items: [] }))
+    vi.mocked(generateQueue).mockResolvedValue(queue({ status: 'GERADA', items: [A] }))
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/A fila de hoje é gerada às 07:00/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Gerar agora' }))
+
+    expect(await screen.findByRole('button', { name: 'Iniciar dia' })).toBeInTheDocument()
+    expect(screen.getByText('Padaria A')).toBeInTheDocument()
+  })
+
+  it('freio ligado e adiados 3 vezes para revisar (fixar hoje)', async () => {
+    vi.mocked(fetchQueueToday).mockResolvedValue(
+      queue({
+        dailyCap: 10,
+        brakeActive: true,
+        brakeReason: 'Freio de qualidade: 2 bloqueios/denúncias em 7 dias. O limite diário caiu pela metade até 07/12.',
+        review: [{ clientId: 'cz', businessName: 'Mercado Z', category: 'Mercado', city: 'Maringá', postponeCount: 3 }],
+      }),
+    )
+    vi.mocked(pinToQueue).mockResolvedValue(item({ id: 'z', clientId: 'cz', reason: 'FIXADO' }))
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/caiu pela metade até 07\/12/)).toHaveTextContent('hoje: 10')
+    await user.click(screen.getByRole('button', { name: 'Fixar hoje' }))
+    expect(pinToQueue).toHaveBeenCalledWith('cz')
+  })
+})
