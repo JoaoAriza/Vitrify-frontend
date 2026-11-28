@@ -34,6 +34,7 @@ const SETTINGS: Settings = {
   brakeBlockCount: 2,
   mapsMonthlyLimitEnterprise: 900,
   mapsHardLimit: 900,
+  noResponseDays: 7,
 }
 
 function renderForm() {

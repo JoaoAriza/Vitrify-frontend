@@ -41,11 +41,13 @@ export interface Settings {
   mapsMonthlyLimitEnterprise: number
   /** Teto do .env (MAPS_MONTHLY_LIMIT_ENTERPRISE): o limite não passa disso. */
   mapsHardLimit: number
+  /** Dias sem atualização até o cliente virar "sem resposta". */
+  noResponseDays: number
 }
 
 export type SettingsInput = Pick<
   Settings,
-  'senderName' | 'senderCompany' | 'signature' | 'dailySendCap' | 'minSendIntervalMinutes'
+  'senderName' | 'senderCompany' | 'signature' | 'dailySendCap' | 'minSendIntervalMinutes' | 'noResponseDays'
 >
 
 export type QueueSettingsInput = Pick<

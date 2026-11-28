@@ -21,6 +21,11 @@ function schemaFor(hardCap: number) {
       .int('Número inteiro.')
       .min(0, 'Não pode ser negativo.')
       .max(120, 'No máximo 120 minutos.'),
+    noResponseDays: z.coerce
+      .number<string | number>()
+      .int('Número inteiro.')
+      .min(1, 'No mínimo 1 dia.')
+      .max(90, 'No máximo 90 dias.'),
   })
 }
 
@@ -37,6 +42,7 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
       senderCompany: settings.senderCompany ?? '',
       dailySendCap: settings.dailySendCap,
       minSendIntervalMinutes: settings.minSendIntervalMinutes,
+      noResponseDays: settings.noResponseDays,
     },
   })
 
@@ -53,6 +59,7 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
         senderCompany: updated.senderCompany ?? '',
         dailySendCap: updated.dailySendCap,
         minSendIntervalMinutes: updated.minSendIntervalMinutes,
+        noResponseDays: updated.noResponseDays,
       })
       setSaved(true)
     },
@@ -125,6 +132,14 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
           {...form.register('minSendIntervalMinutes')}
         />
         {errors.minSendIntervalMinutes && <span className={forms.error}>{errors.minSendIntervalMinutes.message}</span>}
+      </div>
+      <div className={forms.field}>
+        <label className={forms.label} htmlFor="noResponseDays">
+          Dias até “sem resposta”
+        </label>
+        <input id="noResponseDays" type="number" min={1} max={90} className={forms.input} {...form.register('noResponseDays')} />
+        <span className={forms.hint}>Sem nenhuma atualização depois do contato, o cliente vira “sem resposta” sozinho.</span>
+        {errors.noResponseDays && <span className={forms.error}>{errors.noResponseDays.message}</span>}
       </div>
 
       <div className={forms.actions}>
