@@ -35,12 +35,15 @@ Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a sen
 
 | Rota | O que tem |
 |---|---|
+| `/` | painel: status do backend e uso do Google no mês (X / 1.000 grátis, limite local, custo estimado; avisa se falta a chave ou se o limite foi atingido) |
+| `/buscas` | buscar estabelecimentos: país, estado, cidade, bairro, tipo (lista curada ou texto livre) e filtros; "Buscar" abre a aba nova no próprio clique e manda para os resultados; buscas anteriores |
+| `/buscas/:id` | resultados (polling de 2 s até concluir): badge Sem site / Só rede social / Tem site, telefone e tipo, nota, avaliações, link do Maps, score; filtros e ordenação sem gastar requisição; "Já contatado em 12/11", "Já importado", "Visto em…"; importar (abre o cadastro pré-preenchido), importar em lote (mostra os recusados e o motivo), descartar/restaurar; rodapé "Dados: Google Maps" |
 | `/fila` | Fila do dia: gerar / iniciar o dia / pausar / completar; o item liberado em destaque (mensagem + PNG + "Abrir WhatsApp"); quem espera, com a janela de cada um no meu horário, para subir/descer, pular, substituir ou enviar agora; enviados, pulados (voltar para a fila) e "revisar" (adiados 3 vezes, fixar hoje); alerta do freio de qualidade; botão para ativar notificações |
 | `/clientes` | lista com busca (nome, cidade, telefone), filtro por status e paginação |
 | `/clientes/novo`, `/clientes/:id` | cadastro: telefone com checagem ao vivo (celular/fixo), idioma e fuso automáticos, serviços, horário, tema com paletas por categoria e aviso de contraste (WCAG AA), foto opcional |
 | `/clientes/:id/vitrines` | gerar os 3 modelos, prévias lado a lado (desktop/celular), versões anteriores, abrir em nova aba, PNG e ZIP; no modelo preferido, o vídeo (status com atualização automática, player, baixar `envio.mp4`, tentar de novo) |
 | `/clientes/:id/contato` | primeiro contato: texto no idioma do cliente, amostra (PNG do celular), contador do dia e motivos de bloqueio (inclusive janela fechada e intervalo); "Enviar agora" fixa o cliente na Fila do dia e abre o item (mesma trava; desfazer em 10 s); "Fixar na fila de hoje" para quando a janela ainda não abriu; depois dele, "Abrir conversa" com texto pronto opcional; histórico de envios; botão "Não contatar" |
-| `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo), troca de senha, Fila do dia (janela do cliente e minha disponibilidade com dias e faixas, meu fuso, horário de geração, diversificação, freio), templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
+| `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo), troca de senha, cota do Google (limite local de requisições por mês, até o teto do `.env` do backend), Fila do dia (janela do cliente e minha disponibilidade com dias e faixas, meu fuso, horário de geração, diversificação, freio), templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
 
 **Contador no topo**: em qualquer tela, "Enviados hoje 7/20 · próximo em 2:13" (ou "liberado:
 Padaria X", "envios pausados", "fila às 07:00"), com link para a fila. A consulta roda a cada
