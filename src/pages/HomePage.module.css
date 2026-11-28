@@ -45,3 +45,7 @@
 .card + .card {
   margin-top: var(--space-4);
 }
+
+.wide {
+  max-width: 720px;
+}

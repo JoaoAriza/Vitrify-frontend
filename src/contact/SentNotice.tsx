@@ -20,6 +20,12 @@ interface SentNoticeProps {
   onDismiss: () => void
 }
 
+const SENT_TITLES: Record<SentContact['kind'], string> = {
+  AMOSTRA: 'Primeiro contato registrado',
+  TEXTO: 'Conversa registrada',
+  VIDEO: 'Envio do vídeo registrado',
+}
+
 function secondsLeft(undoUntil: string): number {
   return Math.max(0, Math.ceil((new Date(undoUntil).getTime() - Date.now()) / 1000))
 }
@@ -39,7 +45,7 @@ export function SentNotice({ state, onUndone, onDismiss }: SentNoticeProps) {
   return (
     <div className={styles.sent} role="status">
       <p className={styles.sentTitle}>
-        {sent.kind === 'AMOSTRA' ? 'Primeiro contato registrado' : 'Conversa registrada'} às {formatTime(sent.sentAt)}.
+        {SENT_TITLES[sent.kind]} às {formatTime(sent.sentAt)}.
       </p>
       {sent.kind === 'AMOSTRA' && (
         <p>
@@ -47,6 +53,9 @@ export function SentNotice({ state, onUndone, onDismiss }: SentNoticeProps) {
             ? 'A imagem da amostra está copiada: no WhatsApp, envie o texto e cole a imagem com Ctrl+V.'
             : 'Não deu para copiar a imagem automaticamente — use “Baixar PNG” e anexe na conversa.'}
         </p>
+      )}
+      {sent.kind === 'VIDEO' && (
+        <p>O vídeo (envio.mp4) foi baixado: no WhatsApp, envie o texto e anexe o vídeo.</p>
       )}
       {!tabOpened && (
         <p>

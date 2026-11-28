@@ -11,6 +11,7 @@ import { ContactHistory } from '../contact/ContactHistory'
 import { ConversationPanel } from '../contact/ConversationPanel'
 import { FirstContactPanel } from '../contact/FirstContactPanel'
 import { SentNotice, type SentState } from '../contact/SentNotice'
+import { VideoPanel } from '../contact/VideoPanel'
 import forms from '../styles/forms.module.css'
 import styles from '../contact/Contact.module.css'
 
@@ -31,6 +32,8 @@ export function ContactPage() {
       queryClient.invalidateQueries({ queryKey: ['clients'] }),
       // Envio desfeito/registrado aqui também muda a Fila do dia (e o contador do topo).
       queryClient.invalidateQueries({ queryKey: ['queue'] }),
+      queryClient.invalidateQueries({ queryKey: ['timeline', id] }),
+      queryClient.invalidateQueries({ queryKey: ['videos'] }),
     ])
 
   const block = useMutation({
@@ -106,6 +109,17 @@ export function ContactPage() {
               }}
             />
           ))}
+
+        {(c.status === 'AMOSTRA_ACEITA' || c.status === 'VIDEO_ENVIADO') && (
+          <VideoPanel
+            clientId={id}
+            businessName={c.businessName}
+            onSent={(state) => {
+              setSent(state)
+              void refresh()
+            }}
+          />
+        )}
 
         <ContactHistory contacts={history} />
 
