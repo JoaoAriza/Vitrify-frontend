@@ -37,6 +37,10 @@ export interface Settings {
   diversityMaxPct: number
   brakeRefusalPct: number
   brakeBlockCount: number
+  /** Limite local de requisições de busca no Google por mês. */
+  mapsMonthlyLimitEnterprise: number
+  /** Teto do .env (MAPS_MONTHLY_LIMIT_ENTERPRISE): o limite não passa disso. */
+  mapsHardLimit: number
 }
 
 export type SettingsInput = Pick<
@@ -56,6 +60,11 @@ export async function fetchSettings(): Promise<Settings> {
 
 export async function updateSettings(input: SettingsInput): Promise<Settings> {
   const { data } = await api.put<Settings>('/api/settings', input)
+  return data
+}
+
+export async function updateMapsLimit(mapsMonthlyLimitEnterprise: number): Promise<Settings> {
+  const { data } = await api.put<Settings>('/api/settings/maps', { mapsMonthlyLimitEnterprise })
   return data
 }
 

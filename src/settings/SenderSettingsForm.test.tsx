@@ -25,6 +25,8 @@ const SETTINGS: Settings = {
   diversityMaxPct: 50,
   brakeRefusalPct: 30,
   brakeBlockCount: 2,
+  mapsMonthlyLimitEnterprise: 900,
+  mapsHardLimit: 900,
 }
 
 function renderForm() {

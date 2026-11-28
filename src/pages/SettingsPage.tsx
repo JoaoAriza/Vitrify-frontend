@@ -3,6 +3,7 @@ import { toProblem } from '../api/problem'
 import { fetchSettings } from '../api/settings'
 import { ChangePasswordForm } from '../settings/ChangePasswordForm'
 import { DoNotContactManager } from '../settings/DoNotContactManager'
+import { MapsLimitForm } from '../settings/MapsLimitForm'
 import { QueueSettingsForm } from '../settings/QueueSettingsForm'
 import { SenderSettingsForm } from '../settings/SenderSettingsForm'
 import { TemplatesManager } from '../settings/TemplatesManager'
@@ -31,6 +32,11 @@ export function SettingsPage() {
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Trocar senha</h2>
           <ChangePasswordForm />
+        </div>
+
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle}>Cota do Google</h2>
+          {settings.data && <MapsLimitForm settings={settings.data} />}
         </div>
 
         <div className={`${styles.card} ${styles.wide}`}>
