@@ -38,7 +38,14 @@ Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a sen
 | `/clientes` | lista com busca (nome, cidade, telefone), filtro por status e paginação |
 | `/clientes/novo`, `/clientes/:id` | cadastro: telefone com checagem ao vivo (celular/fixo), idioma e fuso automáticos, serviços, horário, tema com paletas por categoria e aviso de contraste (WCAG AA), foto opcional |
 | `/clientes/:id/vitrines` | gerar os 3 modelos, prévias lado a lado (desktop/celular), versões anteriores, abrir em nova aba, PNG e ZIP; no modelo preferido, o vídeo (status com atualização automática, player, baixar `envio.mp4`, tentar de novo) |
-| `/configuracoes` | troca de senha |
+| `/clientes/:id/contato` | primeiro contato: texto no idioma do cliente, amostra (PNG do celular), contador do dia e motivos de bloqueio; "Enviar agora" copia a imagem, abre o WhatsApp com o texto e registra (desfazer em 10 s); depois dele, "Abrir conversa" com texto pronto opcional; histórico de envios; botão "Não contatar" |
+| `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo), troca de senha, templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
+
+**Enviar agora**, na ordem: copia o PNG para a área de transferência, abre uma aba em branco
+(ainda dentro do clique, senão o navegador bloqueia o pop-up), registra o envio no backend e só
+então leva a aba para o `wa.me` — se o backend recusar, a aba é fechada e o motivo aparece. Se
+a cópia falhar (sem permissão de clipboard), a tela manda usar "Baixar PNG"; se o pop-up for
+bloqueado, o envio continua valendo e aparece o link "Abrir o WhatsApp".
 
 O Vite faz proxy de `/api`, `/preview` e `/actuator` para o backend, então tudo roda na mesma
 origem (cookie de sessão + CSRF, sem CORS). Se o backend estiver em outra porta, crie um `.env`
