@@ -1,5 +1,23 @@
 import { api } from './client'
 
+/** Dias como no backend: MON…SUN. */
+export type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
+
+/** Faixa "HH:mm"–"HH:mm". */
+export interface Slot {
+  start: string
+  end: string
+}
+
+export interface ClientWindow {
+  days: Weekday[]
+  slots: Slot[]
+}
+
+export interface OwnerAvailability extends ClientWindow {
+  timeZone: string
+}
+
 export interface Settings {
   senderName: string | null
   senderCompany: string | null
@@ -10,11 +28,25 @@ export interface Settings {
   hardDailyCap: number
   /** Define o "hoje" do limite diário. */
   ownerTimeZone: string
+  /** Fila do dia: janela do cliente (no fuso dele). */
+  clientWindow: ClientWindow
+  /** Fila do dia: minha disponibilidade (no meu fuso). */
+  ownerAvailability: OwnerAvailability
+  /** "HH:mm" no meu fuso. */
+  queueGenerationTime: string
+  diversityMaxPct: number
+  brakeRefusalPct: number
+  brakeBlockCount: number
 }
 
 export type SettingsInput = Pick<
   Settings,
   'senderName' | 'senderCompany' | 'signature' | 'dailySendCap' | 'minSendIntervalMinutes'
+>
+
+export type QueueSettingsInput = Pick<
+  Settings,
+  'clientWindow' | 'ownerAvailability' | 'queueGenerationTime' | 'diversityMaxPct' | 'brakeRefusalPct' | 'brakeBlockCount'
 >
 
 export async function fetchSettings(): Promise<Settings> {
@@ -24,5 +56,10 @@ export async function fetchSettings(): Promise<Settings> {
 
 export async function updateSettings(input: SettingsInput): Promise<Settings> {
   const { data } = await api.put<Settings>('/api/settings', input)
+  return data
+}
+
+export async function updateQueueSettings(input: QueueSettingsInput): Promise<Settings> {
+  const { data } = await api.put<Settings>('/api/settings/queue', input)
   return data
 }

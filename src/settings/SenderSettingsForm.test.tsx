@@ -15,6 +15,16 @@ const SETTINGS: Settings = {
   minSendIntervalMinutes: 3,
   hardDailyCap: 50,
   ownerTimeZone: 'America/Sao_Paulo',
+  clientWindow: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], slots: [{ start: '09:00', end: '11:30' }] },
+  ownerAvailability: {
+    timeZone: 'America/Sao_Paulo',
+    days: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+    slots: [{ start: '08:00', end: '19:00' }],
+  },
+  queueGenerationTime: '07:00',
+  diversityMaxPct: 50,
+  brakeRefusalPct: 30,
+  brakeBlockCount: 2,
 }
 
 function renderForm() {

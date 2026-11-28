@@ -47,6 +47,7 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
     onSuccess: (updated) => {
       queryClient.setQueryData(['settings'], updated)
       queryClient.invalidateQueries({ queryKey: ['contact-preview'] })
+      queryClient.invalidateQueries({ queryKey: ['queue'] })
       form.reset({
         senderName: updated.senderName ?? '',
         senderCompany: updated.senderCompany ?? '',
