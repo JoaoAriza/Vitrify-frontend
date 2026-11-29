@@ -6,8 +6,8 @@ API e especificação completa (HANDOFF.md):
 
 ## Stack
 
-React 19 · TypeScript · Vite 8 · React Router · TanStack Query · axios ·
-CSS Modules + variáveis CSS · Vitest + Testing Library.
+React 19 · TypeScript · Vite 8 · React Router · TanStack Query · axios · Recharts (só na tela de
+relatórios, carregada sob demanda) · CSS Modules + variáveis CSS · Vitest + Testing Library.
 
 ## Pré-requisitos
 
@@ -44,6 +44,7 @@ Entre com o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env` do backend e troque a sen
 | `/clientes/:id/vitrines` | gerar os 3 modelos, prévias lado a lado (desktop/celular), versões anteriores, abrir em nova aba, PNG e ZIP; no modelo preferido, o vídeo (status com atualização automática, player, baixar `envio.mp4`, tentar de novo) |
 | `/clientes/:id/contato` | primeiro contato: texto no idioma do cliente, amostra (PNG do celular), contador do dia e motivos de bloqueio (inclusive janela fechada e intervalo); "Enviar agora" fixa o cliente na Fila do dia e abre o item (mesma trava; desfazer em 10 s); "Fixar na fila de hoje" para quando a janela ainda não abriu; depois dele, "Abrir conversa" com texto pronto opcional; depois do aceite, o painel do vídeo ("Enviar vídeo", fora do limite); histórico de envios; botão "Não contatar" |
 | `/clientes/:id/historico` | situação no funil e quando vira "sem resposta"; "Cliente respondeu" e nota; registrar resultado (amostra aceita / fechou com valor, moeda e modelo / recusou com motivo e opção de "não contatar"); timeline com tudo, do cadastro ao resultado (envios desfeitos riscados, "automático" marcado) |
+| `/relatorios` | filtros numa linha (período com atalhos, país, cidade, categoria, modelo, busca — guardados na URL) que valem para tudo; KPIs; funil; aceite por modelo/país/cidade/categoria; primeiros contatos × aceites por semana ou mês; motivos de recusa; quando abordar (resposta por dia e hora); Fila do dia por dia (enviados, pulados, adiados, freio); uso do Google por mês × cota grátis; export CSV de cadastros, envios e resultados. Cada cartão tem a versão em tabela |
 | `/configuracoes` | remetente e limites (primeiros contatos por dia, até 50; intervalo mínimo; dias até "sem resposta"), troca de senha, cota do Google (limite local de requisições por mês, até o teto do `.env` do backend), Fila do dia (janela do cliente e minha disponibilidade com dias e faixas, meu fuso, horário de geração, diversificação, freio), templates de mensagem por idioma (botões de variável e prévia ao vivo), lista de não contatar |
 
 **Contador no topo**: em qualquer tela, "Enviados hoje 7/20 · próximo em 2:13" (ou "liberado:
