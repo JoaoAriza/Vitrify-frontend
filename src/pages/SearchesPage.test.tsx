@@ -3,7 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SearchesPage } from './SearchesPage'
 import { fetchCountries } from '../api/reference'
-import { createSearch, fetchMapsUsage, fetchPlaceTypes, listSearches, type Search } from '../api/searches'
+import {
+  createSearch,
+  estimateSearch,
+  fetchMapsUsage,
+  fetchPlaceTypes,
+  listSearches,
+  type Search,
+  type SearchEstimate,
+} from '../api/searches'
 import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
@@ -11,6 +19,7 @@ vi.mock('../api/reference', () => ({ fetchCountries: vi.fn() }))
 vi.mock('../api/searches', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/searches')>()),
   createSearch: vi.fn(),
+  estimateSearch: vi.fn(),
   listSearches: vi.fn(),
   fetchPlaceTypes: vi.fn(),
   fetchMapsUsage: vi.fn(),
@@ -25,6 +34,21 @@ const SEARCH = {
   requestsUsed: 3,
   createdAt: '2026-11-28T15:00:00Z',
 } as Search
+
+const ESTIMATE: SearchEstimate = {
+  formattedAddress: 'Maringá - PR, Brasil',
+  widthKm: 15.3,
+  heightKm: 15.6,
+  initialCells: 4,
+  cellKm: 7.8,
+  minRequests: 4,
+  maxWithoutSplit: 12,
+  suggestedBudget: 24,
+  remainingThisMonth: 780,
+  monthlyLimit: 900,
+  geocodingCached: false,
+  maxDepth: 4,
+}
 
 function renderPage() {
   return renderRoutes([{ path: '/buscas', element: <SearchesPage /> }], '/buscas')
@@ -54,8 +78,12 @@ describe('SearchesPage', () => {
       blocked: false,
       resetsAt: '2026-12-01T08:00:00Z',
       keyConfigured: true,
+      geocodingUsed: 2,
+      geocodingFreeTier: 10000,
+      geocodingLimit: 9000,
     })
     vi.mocked(createSearch).mockReset()
+    vi.mocked(estimateSearch).mockReset()
     open.mockReset()
   })
 
@@ -84,8 +112,115 @@ describe('SearchesPage', () => {
       categoryLabel: 'padaria',
       placesType: 'bakery',
       filters: { semSite: true, comTelefone: false, notaMin: null, minAvaliacoes: null },
+      mode: 'SIMPLES',
+      requestBudget: null,
     })
     await vi.waitFor(() => expect(tab.location.href).toBe('/buscas/nova'))
+  })
+
+  it('cidade inteira: primeiro estima (sem aba, sem busca), depois confirma com o teto', async () => {
+    const tab = { closed: false, location: { href: '' }, close: vi.fn() }
+    open.mockReturnValue(tab as unknown as Window)
+    vi.mocked(estimateSearch).mockResolvedValue(ESTIMATE)
+    vi.mocked(createSearch).mockResolvedValue({ ...SEARCH, id: 'grade', status: 'RUNNING' })
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByRole('option', { name: 'Padaria' })
+    await user.type(screen.getByLabelText('Bairro (opcional)'), 'Zona 7')
+    await user.click(screen.getByLabelText(/Cidade inteira/))
+    expect(screen.getByLabelText('Bairro (opcional)')).toBeDisabled()
+    await user.type(screen.getByLabelText('Estado / região'), 'PR')
+    await user.type(screen.getByLabelText('Cidade'), 'Maringá')
+    await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
+
+    expect(estimateSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'GRADE', district: null, city: 'Maringá', requestBudget: null }),
+    )
+    expect(open).not.toHaveBeenCalled()
+    expect(createSearch).not.toHaveBeenCalled()
+    const card = await screen.findByRole('region', { name: 'Estimativa: Maringá - PR, Brasil' })
+    expect(card).toHaveTextContent('Área de ~15,3 × 15,6 km → grade de 4 célula(s) de ~7,8 km.')
+    expect(card).toHaveTextContent('Sem dividir nenhumaaté 12')
+    expect(card).toHaveTextContent('Usando o teto inteiro, fica dentro das 1.000 grátis do mês.')
+    expect(screen.getByLabelText('Teto desta busca (requisições)')).toHaveValue(24)
+
+    await user.clear(screen.getByLabelText('Teto desta busca (requisições)'))
+    await user.type(screen.getByLabelText('Teto desta busca (requisições)'), '30')
+    await user.click(screen.getByRole('button', { name: 'Confirmar e buscar (até 30 requisições)' }))
+
+    expect(open).toHaveBeenCalledWith('/buscas/carregando', '_blank')
+    expect(createSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'GRADE', requestBudget: 30, district: null, placesType: 'bakery' }),
+    )
+    await vi.waitFor(() => expect(tab.location.href).toBe('/buscas/grade'))
+  })
+
+  it('cidade inteira: mudar a cidade invalida a estimativa', async () => {
+    vi.mocked(estimateSearch).mockResolvedValue(ESTIMATE)
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByRole('option', { name: 'Padaria' })
+    await user.click(screen.getByLabelText(/Cidade inteira/))
+    await user.type(screen.getByLabelText('Cidade'), 'Maringá')
+    await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
+    await screen.findByRole('region', { name: /Estimativa/ })
+
+    await user.type(screen.getByLabelText('Cidade'), ' Velha')
+
+    expect(screen.queryByRole('region', { name: /Estimativa/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Estimar requisições' })).toBeInTheDocument()
+  })
+
+  it('cidade inteira: teto acima da faixa grátis mostra o custo e a recusa do Geocoding aparece', async () => {
+    vi.mocked(fetchMapsUsage).mockResolvedValue({
+      month: '2026-11',
+      used: 990,
+      freeTier: 1000,
+      limit: 1500,
+      hardLimit: 2000,
+      remaining: 510,
+      estimatedCostUsd: 0,
+      blocked: false,
+      resetsAt: '2026-12-01T08:00:00Z',
+      keyConfigured: true,
+      geocodingUsed: 0,
+      geocodingFreeTier: 10000,
+      geocodingLimit: 9000,
+    })
+    vi.mocked(estimateSearch)
+      .mockRejectedValueOnce(httpError(409, { detail: 'O Google não encontrou esta cidade.' }))
+      .mockResolvedValueOnce({ ...ESTIMATE, geocodingCached: true })
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByRole('option', { name: 'Padaria' })
+    await user.click(screen.getByLabelText(/Cidade inteira/))
+    await user.type(screen.getByLabelText('Cidade'), 'Maringa')
+    await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('O Google não encontrou esta cidade.')
+
+    await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
+    const card = await screen.findByRole('region', { name: /Estimativa/ })
+    // 990 usadas + 24 = 14 além das 1.000 grátis × US$ 0,035.
+    expect(card).toHaveTextContent('Usando o teto inteiro, ~$0.49 além das 1.000 grátis do mês.')
+    expect(card).toHaveTextContent('Cidade do cache: nenhuma consulta de Geocoding agora.')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('cidade inteira: sem requisições suficientes no mês, não deixa confirmar', async () => {
+    vi.mocked(estimateSearch).mockResolvedValue({ ...ESTIMATE, remainingThisMonth: 2, suggestedBudget: 2 })
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByRole('option', { name: 'Padaria' })
+    await user.click(screen.getByLabelText(/Cidade inteira/))
+    await user.type(screen.getByLabelText('Cidade'), 'Maringá')
+    await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('sobram 2 requisições no mês e a grade precisa de no mínimo 4')
+    expect(screen.getByRole('button', { name: /Confirmar e buscar/ })).toBeDisabled()
   })
 
   it('texto livre vai sem tipo do Google', async () => {
@@ -125,6 +260,9 @@ describe('SearchesPage', () => {
 
     const used = await screen.findByText('120')
     expect(used.parentElement).toHaveTextContent('Uso de novembro de 2026: 120 / 1.000 grátis (limite local 900)')
+    expect(screen.getByText(/Geocoding \(cidade inteira\)/)).toHaveTextContent(
+      'Geocoding (cidade inteira): 2 / 10.000 grátis (limite local 9.000)',
+    )
     expect(await screen.findByRole('link', { name: 'padaria Zona 7, Maringá, PR, Brasil' })).toHaveAttribute(
       'href',
       '/buscas/s1',

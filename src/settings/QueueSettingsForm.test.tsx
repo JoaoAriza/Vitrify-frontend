@@ -34,6 +34,8 @@ const SETTINGS: Settings = {
   brakeBlockCount: 2,
   mapsMonthlyLimitEnterprise: 900,
   mapsHardLimit: 900,
+  mapsMonthlyLimitEssentials: 9000,
+  geocodingHardLimit: 9000,
   noResponseDays: 7,
 }
 

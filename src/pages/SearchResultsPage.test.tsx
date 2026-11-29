@@ -41,6 +41,11 @@ const SEARCH: Search = {
   error: null,
   createdAt: '2026-11-28T15:00:00Z',
   finishedAt: '2026-11-28T15:00:05Z',
+  mode: 'SIMPLES',
+  requestBudget: null,
+  cellsPlanned: 0,
+  cellsDone: 0,
+  cellsSplit: 0,
 }
 
 function result(overrides: Partial<SearchResult>): SearchResult {
@@ -99,6 +104,33 @@ describe('SearchResultsPage', () => {
     vi.mocked(importResult).mockReset()
     vi.mocked(importResults).mockReset()
     vi.mocked(discardResult).mockReset()
+  })
+
+  it('cidade inteira mostra o andamento da grade e o teto', async () => {
+    vi.mocked(getSearch).mockResolvedValue({
+      ...SEARCH,
+      mode: 'GRADE',
+      status: 'RUNNING',
+      textQuery: 'padaria em Maringá, PR, Brasil (cidade inteira)',
+      requestBudget: 24,
+      requestsUsed: 7,
+      cellsPlanned: 8,
+      cellsDone: 3,
+      cellsSplit: 1,
+    })
+    renderPage()
+
+    expect(await screen.findByText(/Grade: 3 de 8 célula\(s\)/)).toHaveTextContent(
+      'Grade: 3 de 8 célula(s) · 1 dividida(s) · 7 de 24 requisições do teto',
+    )
+    expect(screen.getByRole('progressbar', { name: 'Células da grade feitas' })).toHaveAttribute('value', '3')
+  })
+
+  it('busca simples não mostra grade', async () => {
+    renderPage()
+
+    await screen.findByText('Padaria Pão Quente')
+    expect(screen.queryByText(/Grade:/)).not.toBeInTheDocument()
   })
 
   it('lista com badges, marca de já contatado e a atribuição do Google', async () => {
