@@ -36,6 +36,8 @@ export const router = createBrowserRouter([
           { path: 'clientes/:id/vitrines', element: <ShowcasesPage /> },
           { path: 'clientes/:id/contato', element: <ContactPage /> },
           { path: 'clientes/:id/historico', element: <HistoryPage /> },
+          // Recharts só baixa quando a tela de relatórios abre.
+          { path: 'relatorios', lazy: () => import('./pages/ReportsPage').then((m) => ({ Component: m.ReportsPage })) },
           { path: 'configuracoes', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

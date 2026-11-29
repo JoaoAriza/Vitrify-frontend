@@ -46,6 +46,9 @@ export function AppLayout() {
           <NavLink to="/clientes" className={navClass}>
             Clientes
           </NavLink>
+          <NavLink to="/relatorios" className={navClass}>
+            Relatórios
+          </NavLink>
           <NavLink to="/configuracoes" className={navClass}>
             Configurações
           </NavLink>
