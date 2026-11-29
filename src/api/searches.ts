@@ -3,6 +3,8 @@ import { api } from './client'
 export type SearchStatus = 'RUNNING' | 'DONE' | 'FAILED'
 export type WebsiteKind = 'NONE' | 'SOCIAL' | 'SITE'
 export type KnownStatus = 'VISTO' | 'DESCARTADO' | 'IMPORTADO' | 'CONTATADO'
+/** SIMPLES = uma consulta (até 60); GRADE = a cidade inteira, em células (fase 8). */
+export type SearchMode = 'SIMPLES' | 'GRADE'
 
 export interface SearchFilters {
   semSite: boolean | null
@@ -20,6 +22,29 @@ export interface SearchInput {
   /** null = texto livre (sem includedType). */
   placesType: string | null
   filters: SearchFilters
+  mode: SearchMode
+  /** GRADE: o teto confirmado na estimativa (requisições de busca). */
+  requestBudget: number | null
+}
+
+/** POST /api/searches/estimate: a grade e quanto ela pode custar, antes de executar. */
+export interface SearchEstimate {
+  formattedAddress: string
+  widthKm: number
+  heightKm: number
+  initialCells: number
+  cellKm: number
+  /** Uma página por célula. */
+  minRequests: number
+  /** Três páginas por célula, sem dividir nenhuma. */
+  maxWithoutSplit: number
+  /** O dobro (para dividir as áreas cheias), até o que sobra no mês. */
+  suggestedBudget: number
+  remainingThisMonth: number
+  monthlyLimit: number
+  /** A cidade veio do cache: não gastou consulta de Geocoding agora. */
+  geocodingCached: boolean
+  maxDepth: number
 }
 
 export interface Search {
@@ -41,6 +66,12 @@ export interface Search {
   error: string | null
   createdAt: string
   finishedAt: string | null
+  mode: SearchMode
+  requestBudget: number | null
+  /** GRADE: células previstas até agora (cada divisão soma 4), feitas e divididas. */
+  cellsPlanned: number
+  cellsDone: number
+  cellsSplit: number
 }
 
 /** O que já aconteceu com o negócio antes desta busca. */
@@ -96,12 +127,21 @@ export interface MapsUsage {
   blocked: boolean
   resetsAt: string
   keyConfigured: boolean
+  /** Geocoding (achar o retângulo da cidade na cobertura total): outro SKU, outra faixa grátis. */
+  geocodingUsed: number
+  geocodingFreeTier: number
+  geocodingLimit: number
 }
 
 export const USAGE_KEY = ['usage', 'maps'] as const
 
 export async function createSearch(input: SearchInput): Promise<Search> {
   const { data } = await api.post<Search>('/api/searches', input)
+  return data
+}
+
+export async function estimateSearch(input: SearchInput): Promise<SearchEstimate> {
+  const { data } = await api.post<SearchEstimate>('/api/searches/estimate', input)
   return data
 }
 

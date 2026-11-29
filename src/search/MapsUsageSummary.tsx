@@ -29,6 +29,10 @@ export function MapsUsageSummary() {
         {u.freeTier.toLocaleString('pt-BR')} grátis (limite local {u.limit.toLocaleString('pt-BR')}) — custo estimado{' '}
         {USD.format(u.estimatedCostUsd)}
       </p>
+      <p className={forms.hint} style={{ margin: 0 }}>
+        Geocoding (cidade inteira): {u.geocodingUsed.toLocaleString('pt-BR')} /{' '}
+        {u.geocodingFreeTier.toLocaleString('pt-BR')} grátis (limite local {u.geocodingLimit.toLocaleString('pt-BR')})
+      </p>
       {!u.keyConfigured && (
         <p className={forms.warning} role="alert">
           Chave do Google não configurada: preencha GOOGLE_MAPS_API_KEY no .env do backend e reinicie.

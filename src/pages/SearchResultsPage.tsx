@@ -148,6 +148,15 @@ export function SearchResultsPage() {
           {SEARCH_STATUS_LABELS[data.status]} · {data.resultsCount} resultado(s) · {data.importedCount} importado(s) ·{' '}
           {data.requestsUsed} requisição(ões)
         </p>
+        {data.mode === 'GRADE' && data.cellsPlanned > 0 && (
+          <p className={`${forms.hint} ${styles.progress}`}>
+            <progress value={data.cellsDone} max={data.cellsPlanned} aria-label="Células da grade feitas" />
+            <span>
+              Grade: {data.cellsDone} de {data.cellsPlanned} célula(s) · {data.cellsSplit} dividida(s) ·{' '}
+              {data.requestsUsed} de {data.requestBudget} requisições do teto
+            </span>
+          </p>
+        )}
       </div>
 
       {data.error && (

@@ -41,6 +41,10 @@ export interface Settings {
   mapsMonthlyLimitEnterprise: number
   /** Teto do .env (MAPS_MONTHLY_LIMIT_ENTERPRISE): o limite não passa disso. */
   mapsHardLimit: number
+  /** Limite local de consultas de Geocoding por mês (cobertura total da cidade). */
+  mapsMonthlyLimitEssentials: number
+  /** Teto do .env (MAPS_MONTHLY_LIMIT_ESSENTIALS). */
+  geocodingHardLimit: number
   /** Dias sem atualização até o cliente virar "sem resposta". */
   noResponseDays: number
 }
@@ -65,8 +69,11 @@ export async function updateSettings(input: SettingsInput): Promise<Settings> {
   return data
 }
 
-export async function updateMapsLimit(mapsMonthlyLimitEnterprise: number): Promise<Settings> {
-  const { data } = await api.put<Settings>('/api/settings/maps', { mapsMonthlyLimitEnterprise })
+export async function updateMapsLimit(
+  mapsMonthlyLimitEnterprise: number,
+  mapsMonthlyLimitEssentials: number,
+): Promise<Settings> {
+  const { data } = await api.put<Settings>('/api/settings/maps', { mapsMonthlyLimitEnterprise, mapsMonthlyLimitEssentials })
   return data
 }
 
