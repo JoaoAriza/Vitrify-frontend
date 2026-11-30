@@ -70,3 +70,7 @@ neste repositório com `BACKEND_URL=http://127.0.0.1:PORTA`.
 | `npm test` | testes (Vitest) |
 | `npm run lint` | ESLint |
 | `npm run build` | checagem de tipos + build de produção |
+
+Os testes de ponta a ponta (Playwright, a jornada completa no navegador) ficam no `..\vitrify-qa`:
+ele sobe este frontend na porta 5175 (`npm run dev -- --port 5175`, com `BACKEND_URL` apontando
+para o backend de teste) sem encostar no ambiente de desenvolvimento.
