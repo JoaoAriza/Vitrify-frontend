@@ -46,6 +46,7 @@ const SEARCH: Search = {
   cellsPlanned: 0,
   cellsDone: 0,
   cellsSplit: 0,
+  outsideCity: 0,
 }
 
 function result(overrides: Partial<SearchResult>): SearchResult {
@@ -104,6 +105,42 @@ describe('SearchResultsPage', () => {
     vi.mocked(importResult).mockReset()
     vi.mocked(importResults).mockReset()
     vi.mocked(discardResult).mockReset()
+  })
+
+  it('coluna Website: o endereço como no Maps, abrindo em aba nova; sem site, "—"; só http(s) vira link', async () => {
+    vi.mocked(fetchResults).mockResolvedValue([
+      result({ id: 'r1', placeId: 'p1', displayName: 'Marco Boutique', websiteKind: 'SITE',
+        websiteUri: 'https://www.marcosboutiquedepao.com.br/', score: 30 }),
+      result({ id: 'r2', placeId: 'p2', displayName: 'Pão de Mimo', websiteKind: 'SOCIAL',
+        websiteUri: 'https://instagram.com/paodemimo/', score: 60 }),
+      result({ id: 'r3', placeId: 'p3', displayName: 'Delicias Da Mari', websiteUri: null, score: 70 }),
+      result({ id: 'r4', placeId: 'p4', displayName: 'Padaria Estranha', websiteKind: 'SITE',
+        websiteUri: 'javascript:alert(1)', score: 10 }),
+    ])
+    renderPage()
+
+    await screen.findByText('Marco Boutique')
+    expect(screen.getByRole('columnheader', { name: 'Website' })).toBeInTheDocument()
+    const site = within(screen.getByText('Marco Boutique').closest('tr')!).getByRole('link', {
+      name: 'marcosboutiquedepao.com.br',
+    })
+    expect(site).toHaveAttribute('href', 'https://www.marcosboutiquedepao.com.br/')
+    expect(site).toHaveAttribute('target', '_blank')
+    expect(site).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(
+      within(screen.getByText('Pão de Mimo').closest('tr')!).getByRole('link', { name: 'instagram.com/paodemimo' }),
+    ).toBeInTheDocument()
+    expect(within(screen.getByText('Delicias Da Mari').closest('tr')!).getByText('—')).toBeInTheDocument()
+    const odd = within(screen.getByText('Padaria Estranha').closest('tr')!)
+    expect(odd.getByText('javascript:alert(1)')).toBeInTheDocument()
+    expect(odd.queryByRole('link', { name: /javascript/ })).not.toBeInTheDocument()
+  })
+
+  it('avisa quantos resultados de outra cidade ficaram de fora', async () => {
+    vi.mocked(getSearch).mockResolvedValue({ ...SEARCH, outsideCity: 1 })
+    renderPage()
+
+    expect(await screen.findByText(/1 resultado\(s\) de outra cidade ficaram de fora/)).toBeInTheDocument()
   })
 
   it('cidade inteira mostra o andamento da grade e o teto', async () => {
