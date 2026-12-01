@@ -72,6 +72,8 @@ export interface Search {
   cellsPlanned: number
   cellsDone: number
   cellsSplit: number
+  /** Quantos o Google devolveu de outra cidade (ficaram de fora da lista). */
+  outsideCity: number
 }
 
 /** O que já aconteceu com o negócio antes desta busca. */

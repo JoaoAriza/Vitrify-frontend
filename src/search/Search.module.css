@@ -165,6 +165,21 @@
   white-space: nowrap;
 }
 
+/* Coluna Website: o endereço numa linha só; o completo fica no title. */
+.website {
+  max-width: 15rem;
+}
+
+.website a,
+.website span {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 /* Estimativa da cidade inteira (fase 8): o que a grade pode gastar, antes de confirmar. */
 .estimate {
   display: flex;

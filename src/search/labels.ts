@@ -14,6 +14,22 @@ export const WEBSITE_LABELS: Record<WebsiteKind, string> = {
   SITE: 'Tem site',
 }
 
+/**
+ * O endereço do site como o Maps mostra: sem "https://" nem "www.", com o caminho quando há
+ * (perfil de rede social). Só http/https: o dado vem do Google e vira link — "javascript:" e
+ * afins não viram. null = não dá para mostrar como link.
+ */
+export function websiteLabel(uri: string): string | null {
+  let url: URL
+  try {
+    url = new URL(uri)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+  return url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/+$/, '')
+}
+
 /** "Já contatado em 12/11" (HANDOFF §4.2, item 6). */
 export function knownLabel(known: KnownPlace): string {
   const date = DAY_MONTH.format(new Date(known.since))

@@ -13,7 +13,7 @@ import {
   type SearchResult,
 } from '../api/searches'
 import { PHONE_TYPE_LABELS } from '../clients/constants'
-import { knownLabel, SEARCH_STATUS_LABELS, WEBSITE_LABELS } from '../search/labels'
+import { knownLabel, SEARCH_STATUS_LABELS, WEBSITE_LABELS, websiteLabel } from '../search/labels'
 import forms from '../styles/forms.module.css'
 import styles from '../search/Search.module.css'
 
@@ -148,6 +148,12 @@ export function SearchResultsPage() {
           {SEARCH_STATUS_LABELS[data.status]} · {data.resultsCount} resultado(s) · {data.importedCount} importado(s) ·{' '}
           {data.requestsUsed} requisição(ões)
         </p>
+        {data.outsideCity > 0 && (
+          <p className={forms.hint}>
+            {data.outsideCity} resultado(s) de outra cidade ficaram de fora (o Google também acha o nome da cidade em
+            ruas e nomes de lugares). Se a lista veio vazia, confira a grafia da cidade.
+          </p>
+        )}
         {data.mode === 'GRADE' && data.cellsPlanned > 0 && (
           <p className={`${forms.hint} ${styles.progress}`}>
             <progress value={data.cellsDone} max={data.cellsPlanned} aria-label="Células da grade feitas" />
@@ -266,6 +272,7 @@ export function SearchResultsPage() {
                 <th>Estabelecimento</th>
                 <th>Telefone</th>
                 <th>Site</th>
+                <th>Website</th>
                 <th>Nota</th>
                 <th>Score</th>
                 <th />
@@ -291,6 +298,18 @@ export function SearchResultsPage() {
 
       <footer className={styles.attribution}>Dados: Google Maps</footer>
     </section>
+  )
+}
+
+/** O site do lugar como o Maps mostra ("padaria.com.br"), abrindo em aba nova; "—" se não tem. */
+function Website({ uri }: { uri: string | null }) {
+  if (!uri) return <span className={forms.hint}>—</span>
+  const label = websiteLabel(uri)
+  if (!label) return <span title={uri}>{uri}</span>
+  return (
+    <a href={uri} target="_blank" rel="noopener noreferrer" title={uri}>
+      {label}
+    </a>
   )
 }
 
@@ -330,11 +349,9 @@ function ResultRow({
       </td>
       <td>
         <span className={`${styles.badge} ${styles[`site${r.websiteKind}`]}`}>{WEBSITE_LABELS[r.websiteKind]}</span>
-        {r.websiteUri && (
-          <a href={r.websiteUri} target="_blank" rel="noopener noreferrer" className={styles.external}>
-            abrir
-          </a>
-        )}
+      </td>
+      <td className={styles.website}>
+        <Website uri={r.websiteUri} />
       </td>
       <td>
         {r.rating ?? '—'}
