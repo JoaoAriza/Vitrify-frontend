@@ -165,9 +165,29 @@
   white-space: nowrap;
 }
 
-/* Coluna Website: o endereço numa linha só; o completo fica no title. */
+/*
+ * Tabela de resultados (8 colunas) dentro dos 1200 px da página: folga menor entre as
+ * colunas, o tipo do telefone embaixo do número e o Website estreito (o endereço completo
+ * fica no title).
+ */
+.results th,
+.results td {
+  padding: var(--space-3);
+}
+
+.results .nameCell {
+  min-width: 200px;
+}
+
+.phoneCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .website {
-  max-width: 15rem;
+  max-width: 11rem;
+  font-size: 0.875rem;
 }
 
 .website a,

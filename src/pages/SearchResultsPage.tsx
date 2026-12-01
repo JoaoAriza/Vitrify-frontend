@@ -258,7 +258,7 @@ export function SearchResultsPage() {
 
       {sorted.length > 0 && (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.results}`}>
             <thead>
               <tr>
                 <th>
@@ -343,9 +343,11 @@ function ResultRow({
           <span className={forms.hint}>{r.formattedAddress}</span>
         </div>
       </td>
-      <td className={styles.nowrap}>
-        {r.phone ?? <span className={forms.hint}>sem telefone</span>}
-        {r.phoneType && <span className={forms.hint}> · {PHONE_TYPE_LABELS[r.phoneType] ?? r.phoneType}</span>}
+      <td>
+        <div className={styles.phoneCell}>
+          {r.phone ? <span className={styles.nowrap}>{r.phone}</span> : <span className={forms.hint}>sem telefone</span>}
+          {r.phoneType && <span className={forms.hint}>{PHONE_TYPE_LABELS[r.phoneType] ?? r.phoneType}</span>}
+        </div>
       </td>
       <td>
         <span className={`${styles.badge} ${styles[`site${r.websiteKind}`]}`}>{WEBSITE_LABELS[r.websiteKind]}</span>
