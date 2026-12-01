@@ -106,6 +106,74 @@ describe('ClientForm', () => {
     expect(payload.theme.primary).toBe('#0f766e')
   })
 
+  it('"colar lista" do cardápio vira itens com nome e preço', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit)
+
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Colar lista (cardápio)' }))
+    await user.type(
+      screen.getByLabelText('Cole a lista (uma linha por item)'),
+      'Brigadeiro - R$ 4,00{Enter}Bolo de cenoura: 9,90{Enter}Café expresso',
+    )
+    await user.click(screen.getByRole('button', { name: 'Adicionar à lista' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('3 item(ns) adicionado(s).')
+    expect(screen.getByLabelText('Nome *', { selector: '#service-0-name' })).toHaveValue('Brigadeiro')
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).services).toEqual([
+      { name: 'Brigadeiro', price: 'R$ 4,00', description: null },
+      { name: 'Bolo de cenoura', price: '9,90', description: null },
+      { name: 'Café expresso', price: null, description: null },
+    ])
+  })
+
+  it('comodidades marcadas e a nota do Google vão no payload', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={{ ...emptyClientForm(), amenities: ['DELIVERY'], showGoogleRating: true }}
+              countries={COUNTRIES}
+              onSubmit={onSubmit}
+              submitLabel="Salvar alterações"
+              photo={<p>foto</p>}
+              google={{ rating: 4.7, count: 443, mapsUri: 'https://maps.google.com/?cid=1' }}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+
+    expect(screen.getByText(/Nota no Google:/)).toHaveTextContent('Nota no Google: 4,7 ★ (443 avaliações)')
+    expect(screen.getByRole('link', { name: 'ver no Google Maps' })).toHaveAttribute('href', 'https://maps.google.com/?cid=1')
+    expect(screen.getByLabelText('Entrega')).toBeChecked()
+    await fillRequired(user)
+    await user.click(screen.getByLabelText('Para viagem'))
+    await user.click(screen.getByLabelText(/Mostrar a nota na vitrine/))
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    const payload = onSubmit.mock.calls[0][0] as ClientPayload
+    expect(payload.amenities).toEqual(expect.arrayContaining(['DELIVERY', 'TAKEOUT']))
+    expect(payload.amenities).toHaveLength(2)
+    expect(payload.showGoogleRating).toBe(false)
+  })
+
+  it('cliente sem nota do Google: sem o quadro da nota', () => {
+    renderForm(vi.fn())
+
+    expect(screen.queryByText(/Nota no Google:/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Pagamento por aproximação')).not.toBeChecked()
+  })
+
   it('mostra no campo o erro que o backend devolveu', async () => {
     const onSubmit = vi.fn().mockRejectedValue(
       httpError(400, {

@@ -45,6 +45,43 @@ export interface ContrastReport {
   warnings: string[]
 }
 
+/** Comodidades (aba "Sobre" do Google): os códigos do backend (Amenity). */
+export type Amenity =
+  | 'DINE_IN'
+  | 'TAKEOUT'
+  | 'DELIVERY'
+  | 'CURBSIDE_PICKUP'
+  | 'RESERVATIONS'
+  | 'BREAKFAST'
+  | 'BRUNCH'
+  | 'LUNCH'
+  | 'DINNER'
+  | 'COFFEE'
+  | 'DESSERT'
+  | 'VEGETARIAN'
+  | 'BEER'
+  | 'WINE'
+  | 'COCKTAILS'
+  | 'KIDS_MENU'
+  | 'OUTDOOR_SEATING'
+  | 'LIVE_MUSIC'
+  | 'GOOD_FOR_CHILDREN'
+  | 'GOOD_FOR_GROUPS'
+  | 'PETS_ALLOWED'
+  | 'RESTROOM'
+  | 'WHEELCHAIR_ENTRANCE'
+  | 'WHEELCHAIR_PARKING'
+  | 'WHEELCHAIR_RESTROOM'
+  | 'WHEELCHAIR_SEATING'
+  | 'CREDIT_CARD'
+  | 'DEBIT_CARD'
+  | 'NFC'
+  | 'CASH_ONLY'
+  | 'FREE_PARKING'
+  | 'PAID_PARKING'
+  | 'STREET_PARKING'
+  | 'VALET_PARKING'
+
 export interface Client {
   id: string
   source: ClientSource
@@ -83,6 +120,13 @@ export interface Client {
   status: ClientStatus
   createdAt: string
   updatedAt: string
+  amenities: Amenity[]
+  /** Do Google, só leitura (vem da importação). */
+  googleRating: number | null
+  googleRatingCount: number | null
+  googleMapsUri: string | null
+  /** A vitrine mostra a nota do Google (com o link para as avaliações). */
+  showGoogleRating: boolean
 }
 
 export interface ClientSummary {
@@ -130,6 +174,8 @@ export interface ClientPayload {
   theme: Theme
   preferredTemplate: TemplateCode | null
   notes: string | null
+  amenities: Amenity[]
+  showGoogleRating: boolean
 }
 
 export interface ClientListParams {

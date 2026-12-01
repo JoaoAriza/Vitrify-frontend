@@ -164,6 +164,11 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
         onSubmit={submit}
         submitLabel="Salvar alterações"
         notice={notice}
+        google={
+          data.googleRating != null
+            ? { rating: data.googleRating, count: data.googleRatingCount, mapsUri: data.googleMapsUri }
+            : null
+        }
         photo={
           <PhotoField
             previewUrl={data.hasPhoto ? photoUrl(id, data.updatedAt) : null}

@@ -38,6 +38,11 @@ const CLIENT: Client = {
   status: 'NOVO',
   createdAt: '2026-11-27T10:00:00Z',
   updatedAt: '2026-11-27T10:00:00Z',
+  amenities: ['DELIVERY', 'TAKEOUT'],
+  googleRating: 4.7,
+  googleRatingCount: 443,
+  googleMapsUri: 'https://maps.google.com/?cid=1',
+  showGoogleRating: true,
 }
 
 describe('formModel', () => {

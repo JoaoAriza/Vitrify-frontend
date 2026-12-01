@@ -6,6 +6,7 @@ import type { Country } from '../../api/reference'
 import { toProblem } from '../../api/problem'
 import { CATEGORIES, LOCALE_LABELS, SUPPORTED_LOCALES } from '../constants'
 import forms from '../../styles/forms.module.css'
+import { AmenitiesEditor, type GoogleRatingInfo } from './AmenitiesEditor'
 import { Field } from './Field'
 import { clientFormSchema, formToPayload, serverErrorPath, type ClientFormValues } from './formModel'
 import { OpeningHoursEditor } from './OpeningHoursEditor'
@@ -25,6 +26,8 @@ interface ClientFormProps {
   footerExtra?: ReactNode
   /** Mensagem de sucesso (ex.: "Alterações salvas."). */
   notice?: string | null
+  /** Nota do Google (cliente importado do Maps); null = não tem. */
+  google?: GoogleRatingInfo | null
 }
 
 const TIME_ZONES: string[] = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
@@ -37,6 +40,7 @@ export function ClientForm({
   photo,
   footerExtra,
   notice,
+  google = null,
 }: ClientFormProps) {
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -179,10 +183,15 @@ export function ClientForm({
               <textarea id="about" className={forms.input} rows={4} {...register('about')} />
             </Field>
           </div>
-          <span className={forms.label}>Serviços e produtos</span>
+          <span className={forms.label}>Serviços, produtos ou cardápio</span>
           <ServicesEditor />
           <span className={forms.label}>Horário</span>
           <OpeningHoursEditor />
+        </fieldset>
+
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>Comodidades e nota do Google</legend>
+          <AmenitiesEditor google={google} />
         </fieldset>
 
         <fieldset className={styles.section}>

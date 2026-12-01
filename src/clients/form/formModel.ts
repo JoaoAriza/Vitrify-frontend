@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type {
+  Amenity,
   Client,
   ClientPayload,
   FontPairCode,
@@ -8,7 +9,7 @@ import type {
   TimeRange,
   Weekday,
 } from '../../api/clients'
-import { WEEKDAYS } from '../constants'
+import { AMENITY_CODES, WEEKDAYS } from '../constants'
 import { HEX_COLOR } from '../contrast'
 
 /**
@@ -44,6 +45,8 @@ export interface ClientFormValues {
   }
   preferredTemplate: TemplateCode | ''
   notes: string
+  amenities: Amenity[]
+  showGoogleRating: boolean
 }
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -97,6 +100,8 @@ export const clientFormSchema = z.object({
   }),
   preferredTemplate: z.union([z.literal(''), z.enum(['classico', 'moderno', 'minimal'])]),
   notes: z.string().max(5000),
+  amenities: z.array(z.custom<Amenity>((value) => AMENITY_CODES.includes(value as Amenity))).max(40),
+  showGoogleRating: z.boolean(),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -129,6 +134,8 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     theme: { primary: '#0f766e', secondary: '', accent: '', mode: 'light', fontPair: 'moderna' },
     preferredTemplate: '',
     notes: '',
+    amenities: [],
+    showGoogleRating: false,
   }
 }
 
@@ -176,6 +183,8 @@ export function clientToForm(client: Client): ClientFormValues {
     },
     preferredTemplate: client.preferredTemplate ?? '',
     notes: client.notes ?? '',
+    amenities: [...(client.amenities ?? [])],
+    showGoogleRating: client.showGoogleRating ?? false,
   }
 }
 
@@ -216,6 +225,8 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     },
     preferredTemplate: values.preferredTemplate || null,
     notes: orNull(values.notes),
+    amenities: values.amenities,
+    showGoogleRating: values.showGoogleRating,
   }
 }
 
@@ -239,6 +250,7 @@ const TOP_LEVEL_FIELDS = new Set<string>([
   'theme',
   'preferredTemplate',
   'notes',
+  'amenities',
 ])
 
 /**
