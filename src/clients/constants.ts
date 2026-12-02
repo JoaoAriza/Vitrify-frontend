@@ -60,6 +60,7 @@ export const LOCALE_LABELS: Record<string, string> = {
   fr: 'Francês',
   de: 'Alemão',
   it: 'Italiano',
+  pl: 'Polonês',
 }
 
 export const SUPPORTED_LOCALES = Object.keys(LOCALE_LABELS)
