@@ -31,6 +31,12 @@ export function ContactHistory({ contacts }: { contacts: ContactRecord[] }) {
               ) : (
                 <span className={forms.hint}>Só abriu a conversa.</span>
               )}
+              {c.followUp && (
+                <details>
+                  <summary className={forms.hint}>Frase de benefícios</summary>
+                  <p className={styles.messageText}>{c.followUp}</p>
+                </details>
+              )}
             </li>
           ))}
         </ol>

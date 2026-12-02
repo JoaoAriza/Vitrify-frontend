@@ -6,6 +6,7 @@ import { toProblem } from '../api/problem'
 import { openQueueItem, pinToQueue, QUEUE_KEY } from '../api/queue'
 import { LOCALE_LABELS, TEMPLATES } from '../clients/constants'
 import forms from '../styles/forms.module.css'
+import { FollowUpPreview } from './FollowUp'
 import type { SentState } from './SentNotice'
 import { openFirstContact } from './sendFlow'
 import styles from './Contact.module.css'
@@ -109,6 +110,7 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
             {p.templateName && <span className={forms.hint}> · template “{p.templateName}”</span>}
           </span>
           <p className={styles.messageText}>{p.message ?? '—'}</p>
+          <FollowUpPreview text={p.followUp} after="imagem" />
         </div>
 
         {p.showcase && (
@@ -143,7 +145,8 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
         </button>
       </div>
       <p className={forms.hint}>
-        “Enviar agora” copia a imagem e abre o WhatsApp com o texto: envie o texto e cole a imagem (Ctrl+V). Fora da
+        “Enviar agora” copia a imagem e abre o WhatsApp com o texto: envie o texto e cole a imagem (Ctrl+V)
+        {p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}. Fora da
         janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.
       </p>
 

@@ -201,6 +201,14 @@
   margin-top: var(--space-2);
 }
 
+/* Mensagem + frase de benefícios, na coluna do texto. */
+.composeText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .messageText {
   margin: 0;
   padding: var(--space-3) var(--space-4);

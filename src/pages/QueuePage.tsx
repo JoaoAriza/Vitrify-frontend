@@ -17,6 +17,7 @@ import {
   type QueueToday,
 } from '../api/queue'
 import { LOCALE_LABELS } from '../clients/constants'
+import { FollowUpPreview } from '../contact/FollowUp'
 import { formatTime } from '../contact/format'
 import { openFirstContact } from '../contact/sendFlow'
 import { SentNotice, type SentState } from '../contact/SentNotice'
@@ -394,7 +395,10 @@ function ItemSummary({
 function Compose({ item }: { item: QueueItem }) {
   return (
     <div className={styles.compose}>
-      <p className={styles.messageText}>{item.message ?? '—'}</p>
+      <div className={styles.composeText}>
+        <p className={styles.messageText}>{item.message ?? '—'}</p>
+        <FollowUpPreview text={item.followUp} after="imagem" />
+      </div>
       {item.pngUrl && (
         <figure style={{ margin: 0 }}>
           <img src={item.pngUrl} alt={`Amostra de ${item.businessName}`} className={styles.sampleImage} loading="lazy" />

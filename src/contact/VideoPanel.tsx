@@ -4,6 +4,7 @@ import { fetchContactPreview } from '../api/contacts'
 import { toProblem } from '../api/problem'
 import { PENDING_VIDEOS_KEY } from '../api/videos'
 import forms from '../styles/forms.module.css'
+import { FollowUpPreview } from './FollowUp'
 import type { SentState } from './SentNotice'
 import { openVideo } from './videoFlow'
 import styles from './Contact.module.css'
@@ -62,12 +63,16 @@ export function VideoPanel({ clientId, businessName, onSent }: VideoPanelProps) 
         </ul>
       )}
       {p.message && <p className={styles.messageText}>{p.message}</p>}
+      <FollowUpPreview text={p.followUp} after="vídeo" />
       <div className={forms.actions}>
         <button type="button" className={forms.button} disabled={!p.canSend || send.isPending} onClick={() => send.mutate()}>
           {send.isPending ? 'Abrindo…' : 'Enviar vídeo'}
         </button>
       </div>
-      <p className={forms.hint}>Baixa o envio.mp4 e abre a conversa com o texto: envie o texto e anexe o vídeo.</p>
+      <p className={forms.hint}>
+        Baixa o envio.mp4 e abre a conversa com o texto: envie o texto e anexe o vídeo
+        {p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}.
+      </p>
       {error && (
         <p className={forms.alert} role="alert">
           {error}
