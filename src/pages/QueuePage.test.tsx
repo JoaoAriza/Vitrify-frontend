@@ -64,6 +64,7 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     blockers: [],
     contactId: null,
     undoUntil: null,
+    followUp: null,
     ...overrides,
   }
 }
@@ -139,6 +140,7 @@ describe('QueuePage', () => {
       locale: 'pt-PT',
       sentAt: new Date().toISOString(),
       undoUntil: new Date(Date.now() + 10_000).toISOString(),
+      followUp: 'Um site próprio ajuda a Pastelaria PT…',
     })
     const user = userEvent.setup()
     renderPage()
@@ -149,6 +151,18 @@ describe('QueuePage', () => {
     expect(openQueueItem).toHaveBeenCalledWith('r1')
     expect(tab.location.href).toBe('https://wa.me/351912345678?text=Ol%C3%A1')
     expect(await screen.findByRole('button', { name: /Desfazer \(\d+ s\)/ })).toBeInTheDocument()
+    // Depois da imagem: a frase de benefícios fica pronta para copiar.
+    expect(screen.getByRole('button', { name: 'Copiar frase de benefícios' })).toBeInTheDocument()
+  })
+
+  it('a prévia do liberado mostra a frase de benefícios que vai depois da imagem', async () => {
+    vi.mocked(fetchQueueToday).mockResolvedValue(
+      queue({ items: [{ ...RELEASED, followUp: 'Um site próprio ajuda a Pastelaria PT…' }, A, B] }),
+    )
+    renderPage()
+
+    expect(await screen.findByText('Um site próprio ajuda a Pastelaria PT…')).toBeInTheDocument()
+    expect(screen.getByText('Depois da imagem · frase de benefícios')).toBeInTheDocument()
   })
 
   it('trava do backend recusa: fecha a aba vazia e mostra o motivo', async () => {

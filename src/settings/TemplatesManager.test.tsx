@@ -48,6 +48,35 @@ describe('TemplatesManager', () => {
     expect(screen.getByText('padrão')).toBeInTheDocument()
   })
 
+  it('cria a frase de benefícios como finalidade própria (depois da imagem ou do vídeo)', async () => {
+    vi.mocked(listTemplates).mockResolvedValue([
+      SEED,
+      { ...SEED, id: 't2', purpose: 'BENEFICIOS_VIDEO', name: 'Benefícios após o vídeo', isDefault: true },
+    ])
+    vi.mocked(createTemplate).mockResolvedValue({ ...SEED, id: 't3', purpose: 'BENEFICIOS_AMOSTRA' })
+    const user = userEvent.setup()
+    renderManager()
+
+    expect(await screen.findByText('· Benefícios após o vídeo')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '+ Novo template' }))
+    const purpose = screen.getByLabelText('Finalidade')
+    expect([...(purpose as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      'Primeiro contato',
+      'Envio do vídeo',
+      'Benefícios após a imagem',
+      'Benefícios após o vídeo',
+    ])
+    await user.selectOptions(purpose, 'BENEFICIOS_AMOSTRA')
+    await user.type(screen.getByLabelText('Nome'), 'Benefícios curtos')
+    await user.click(screen.getByLabelText('Mensagem'))
+    await user.paste('Um site próprio ajuda {{estabelecimento}}.')
+    await user.click(screen.getByRole('button', { name: 'Salvar template' }))
+
+    await waitFor(() =>
+      expect(createTemplate).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'BENEFICIOS_AMOSTRA' })),
+    )
+  })
+
   it('o botão da variável insere no texto e a prévia usa dados de exemplo', async () => {
     const user = userEvent.setup()
     renderManager()

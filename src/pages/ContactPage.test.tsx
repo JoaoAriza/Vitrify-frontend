@@ -6,7 +6,7 @@ import { getClient, type Client } from '../api/clients'
 import { fetchContactPreview, fetchContacts, undoContact, type ContactPreview, type ContactRecord } from '../api/contacts'
 import { openQueueItem, pinToQueue, type QueueItem, type QueueOpened } from '../api/queue'
 import { listTemplates } from '../api/templates'
-import { copyImageToClipboard, openBlankTab } from '../contact/whatsapp'
+import { copyImageToClipboard, copyTextToClipboard, openBlankTab } from '../contact/whatsapp'
 import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
@@ -27,6 +27,7 @@ vi.mock('../api/doNotContact', () => ({ addClientToDoNotContact: vi.fn() }))
 vi.mock('../contact/whatsapp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../contact/whatsapp')>()),
   copyImageToClipboard: vi.fn(),
+  copyTextToClipboard: vi.fn(),
   openBlankTab: vi.fn(),
 }))
 
@@ -57,6 +58,7 @@ const PREVIEW: ContactPreview = {
   windowOpensAt: null,
   windowClosesAt: null,
   brakeReason: null,
+  followUp: null,
 }
 
 const PINNED = { id: 'item1', clientId: 'c1' } as QueueItem
@@ -71,6 +73,7 @@ function opened(overrides: Partial<QueueOpened> = {}): QueueOpened {
     locale: 'pt-BR',
     sentAt: new Date().toISOString(),
     undoUntil: new Date(Date.now() + 10_000).toISOString(),
+    followUp: null,
     ...overrides,
   }
 }
@@ -93,6 +96,7 @@ describe('ContactPage', () => {
     vi.mocked(undoContact).mockReset()
     vi.mocked(listTemplates).mockReset().mockResolvedValue([])
     vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
+    vi.mocked(copyTextToClipboard).mockReset().mockResolvedValue()
     vi.mocked(openBlankTab).mockReset()
   })
 
@@ -199,6 +203,7 @@ describe('ContactPage', () => {
         sentAt: '2026-11-28T13:00:00Z',
         undone: false,
         undoUntil: '2026-11-28T13:00:10Z',
+        followUp: null,
       },
     ])
     vi.mocked(fetchContactPreview).mockResolvedValue({
@@ -214,5 +219,79 @@ describe('ContactPage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir conversa' })).toBeEnabled())
     expect(screen.queryByRole('button', { name: 'Enviar agora' })).not.toBeInTheDocument()
     expect(screen.getByText('Primeiro contato', { selector: 'strong' })).toBeInTheDocument()
+  })
+
+  it('mostra na prévia a frase de benefícios que vai depois da imagem', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({ ...PREVIEW, followUp: 'Um site próprio ajuda a Padaria…' })
+    renderPage()
+
+    expect(await screen.findByText('Um site próprio ajuda a Padaria…')).toBeInTheDocument()
+    expect(screen.getByText('Depois da imagem · frase de benefícios')).toBeInTheDocument()
+  })
+
+  it('sem template de benefícios, não aparece frase nem botão de copiar', async () => {
+    vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue(opened())
+    renderPage()
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Enviar agora' }))
+
+    expect(await screen.findByText(/Primeiro contato registrado/)).toBeInTheDocument()
+    expect(screen.queryByText(/frase de benefícios/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copiar frase de benefícios' })).not.toBeInTheDocument()
+  })
+
+  it('depois do envio: copia a frase de benefícios sob demanda (a imagem vai primeiro)', async () => {
+    vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ followUp: 'Um site próprio ajuda a Padaria…' }))
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Enviar agora' }))
+
+    expect(await screen.findByText(/Depois da imagem: volte aqui/)).toBeInTheDocument()
+    // Só a imagem foi copiada no clique de envio.
+    expect(copyImageToClipboard).toHaveBeenCalled()
+    expect(copyTextToClipboard).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Copiar frase de benefícios' }))
+
+    expect(copyTextToClipboard).toHaveBeenCalledWith('Um site próprio ajuda a Padaria…')
+    expect(await screen.findByText(/Frase copiada: cole no WhatsApp/)).toBeInTheDocument()
+  })
+
+  it('não deu para copiar a frase: pede para selecionar o texto', async () => {
+    vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ followUp: 'Um site próprio…' }))
+    vi.mocked(copyTextToClipboard).mockRejectedValue(new Error('sem permissão'))
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Enviar agora' }))
+    await user.click(await screen.findByRole('button', { name: 'Copiar frase de benefícios' }))
+
+    expect(await screen.findByText(/selecione o texto acima/)).toBeInTheDocument()
+  })
+
+  it('o histórico guarda a frase de benefícios preparada no envio', async () => {
+    vi.mocked(fetchContacts).mockResolvedValue([
+      {
+        id: 'k1',
+        kind: 'AMOSTRA',
+        locale: 'pt-BR',
+        message: 'Olá! Tudo bem?',
+        showcaseId: 's1',
+        templateId: 't1',
+        sentAt: '2026-11-28T13:00:00Z',
+        undone: false,
+        undoUntil: '2026-11-28T13:00:10Z',
+        followUp: 'Um site próprio ajuda a Padaria…',
+      },
+    ])
+    vi.mocked(fetchContactPreview).mockResolvedValue({ ...PREVIEW, kind: 'TEXTO', message: '', url: null })
+    renderPage()
+
+    expect(await screen.findByText('Frase de benefícios')).toBeInTheDocument()
+    expect(screen.getByText('Um site próprio ajuda a Padaria…')).toBeInTheDocument()
   })
 })

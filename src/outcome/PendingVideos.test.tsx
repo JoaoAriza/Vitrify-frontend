@@ -64,6 +64,7 @@ describe('PendingVideos', () => {
       locale: 'pt-BR',
       sentAt: new Date().toISOString(),
       undoUntil: new Date(Date.now() + 10_000).toISOString(),
+      followUp: null,
     })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       expect(this.download).toBe('padaria-da-vila-video.mp4')
@@ -79,6 +80,37 @@ describe('PendingVideos', () => {
     expect(click).toHaveBeenCalled()
     expect(tab.location.href).toBe('https://wa.me/5544999990001?text=Oi')
     expect(await screen.findByText(/Envio do vídeo registrado/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copiar frase de benefícios' })).not.toBeInTheDocument()
+    click.mockRestore()
+  })
+
+  it('depois do vídeo: a frase de benefícios completa fica pronta para copiar', async () => {
+    vi.mocked(openBlankTab).mockReturnValue({ closed: false, opener: {}, location: { href: '' }, close: vi.fn() } as unknown as Window)
+    vi.mocked(sendVideo).mockResolvedValue({
+      contactId: 'k1',
+      waUrl: 'https://wa.me/5544999990001?text=Oi',
+      videoUrl: '/api/showcases/s1/video?variant=envio',
+      message: 'Oi',
+      locale: 'pt-BR',
+      sentAt: new Date().toISOString(),
+      undoUntil: new Date(Date.now() + 10_000).toISOString(),
+      followUp: 'O que o site traz para Padaria da Vila:\n• Mais chances de ser encontrado no Google',
+    })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const user = userEvent.setup()
+    // O user-event põe um clipboard de mentira no navigator: só observamos a escrita.
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+    renderList()
+
+    const row = (await screen.findByText('Padaria da Vila')).closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Enviar vídeo' }))
+    expect(await screen.findByText(/Depois do vídeo: volte aqui/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Copiar frase de benefícios' }))
+
+    expect(writeText).toHaveBeenCalledWith(
+      'O que o site traz para Padaria da Vila:\n• Mais chances de ser encontrado no Google',
+    )
+    expect(await screen.findByText(/Frase copiada/)).toBeInTheDocument()
     click.mockRestore()
   })
 
