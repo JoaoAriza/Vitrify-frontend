@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { TemplateCode } from './clients'
 
-export type ContactKind = 'AMOSTRA' | 'VIDEO' | 'TEXTO'
+export type ContactKind = 'AMOSTRA' | 'VIDEO' | 'TEXTO' | 'PROPOSTA'
 
 export interface ShowcaseRef {
   id: string

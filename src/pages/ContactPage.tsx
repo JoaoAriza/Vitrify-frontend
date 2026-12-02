@@ -12,6 +12,7 @@ import { ConversationPanel } from '../contact/ConversationPanel'
 import { FirstContactPanel } from '../contact/FirstContactPanel'
 import { SentNotice, type SentState } from '../contact/SentNotice'
 import { VideoPanel } from '../contact/VideoPanel'
+import { ProposalPanel } from '../proposal/ProposalPanel'
 import forms from '../styles/forms.module.css'
 import styles from '../contact/Contact.module.css'
 
@@ -28,6 +29,7 @@ export function ContactPage() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['contacts', id] }),
       queryClient.invalidateQueries({ queryKey: ['contact-preview', id] }),
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] }),
       queryClient.invalidateQueries({ queryKey: ['client', id] }),
       queryClient.invalidateQueries({ queryKey: ['clients'] }),
       // Envio desfeito/registrado aqui também muda a Fila do dia (e o contador do topo).
@@ -114,6 +116,17 @@ export function ContactPage() {
           <VideoPanel
             clientId={id}
             businessName={c.businessName}
+            onSent={(state) => {
+              setSent(state)
+              void refresh()
+            }}
+          />
+        )}
+
+        {firstContactDone && (
+          <ProposalPanel
+            clientId={id}
+            closed={c.status === 'FECHADO'}
             onSent={(state) => {
               setSent(state)
               void refresh()

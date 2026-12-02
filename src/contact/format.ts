@@ -15,4 +15,5 @@ export const KIND_LABELS: Record<ContactKind, string> = {
   AMOSTRA: 'Primeiro contato',
   TEXTO: 'Conversa',
   VIDEO: 'Vídeo',
+  PROPOSTA: 'Proposta',
 }

@@ -25,6 +25,7 @@ const SENT_TITLES: Record<SentContact['kind'], string> = {
   AMOSTRA: 'Primeiro contato registrado',
   TEXTO: 'Conversa registrada',
   VIDEO: 'Envio do vídeo registrado',
+  PROPOSTA: 'Proposta registrada',
 }
 
 function secondsLeft(undoUntil: string): number {

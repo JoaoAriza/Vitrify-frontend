@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContactPage } from './ContactPage'
 import { getClient, type Client } from '../api/clients'
 import { fetchContactPreview, fetchContacts, undoContact, type ContactPreview, type ContactRecord } from '../api/contacts'
+import { fetchProposalOptions, type ProposalOptions } from '../api/proposals'
 import { openQueueItem, pinToQueue, type QueueItem, type QueueOpened } from '../api/queue'
 import { listTemplates } from '../api/templates'
 import { copyImageToClipboard, copyTextToClipboard, openBlankTab } from '../contact/whatsapp'
@@ -23,6 +24,7 @@ vi.mock('../api/queue', async (importOriginal) => ({
   openQueueItem: vi.fn(),
 }))
 vi.mock('../api/templates', () => ({ listTemplates: vi.fn() }))
+vi.mock('../api/proposals', () => ({ fetchProposalOptions: vi.fn(), previewProposal: vi.fn(), sendProposal: vi.fn() }))
 vi.mock('../api/doNotContact', () => ({ addClientToDoNotContact: vi.fn() }))
 vi.mock('../contact/whatsapp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../contact/whatsapp')>()),
@@ -95,6 +97,9 @@ describe('ContactPage', () => {
     vi.mocked(openQueueItem).mockReset()
     vi.mocked(undoContact).mockReset()
     vi.mocked(listTemplates).mockReset().mockResolvedValue([])
+    vi.mocked(fetchProposalOptions)
+      .mockReset()
+      .mockResolvedValue({ blockers: ['O cliente ainda não respondeu.'], last: null } as unknown as ProposalOptions)
     vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
     vi.mocked(copyTextToClipboard).mockReset().mockResolvedValue()
     vi.mocked(openBlankTab).mockReset()
@@ -104,6 +109,7 @@ describe('ContactPage', () => {
     renderPage()
 
     expect(await screen.findByText('Olá! Tudo bem? Meu nome é João…')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Proposta' })).not.toBeInTheDocument()
     expect(screen.getByText('Hoje: 3 de 20')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Amostra que vai junto' })).toHaveAttribute('src', PREVIEW.showcase!.pngUrl)
     expect(screen.getByRole('link', { name: 'Baixar PNG' })).toHaveAttribute('download')
@@ -193,7 +199,11 @@ describe('ContactPage', () => {
     expect(openQueueItem).not.toHaveBeenCalled()
   })
 
-  it('depois do primeiro contato mostra a conversa e o histórico', async () => {
+  it('depois do primeiro contato mostra a conversa, a proposta e o histórico', async () => {
+    vi.mocked(listTemplates).mockResolvedValue([
+      { id: 't1', locale: 'pt-BR', purpose: 'VIDEO', name: 'Envio do vídeo', body: '', isDefault: true, updatedAt: '' },
+      { id: 't2', locale: 'pt-BR', purpose: 'PROPOSTA', name: 'Proposta', body: '', isDefault: true, updatedAt: '' },
+    ])
     vi.mocked(fetchContacts).mockResolvedValue([
       {
         id: 'k1',
@@ -221,6 +231,10 @@ describe('ContactPage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir conversa' })).toBeEnabled())
     expect(screen.queryByRole('button', { name: 'Enviar agora' })).not.toBeInTheDocument()
     expect(screen.getByText('Primeiro contato', { selector: 'strong' })).toBeInTheDocument()
+    expect(await screen.findByText('O cliente ainda não respondeu.')).toBeInTheDocument()
+    // O texto da proposta precisa do nível e dos valores: não aparece entre os textos da conversa.
+    const options = [...(screen.getByLabelText('Texto pronto') as HTMLSelectElement).options].map((o) => o.text)
+    expect(options).toEqual(['Nenhum — só abrir a conversa', 'Envio do vídeo (vídeo)'])
   })
 
   it('mostra na prévia a frase de benefícios que vai depois da imagem', async () => {
