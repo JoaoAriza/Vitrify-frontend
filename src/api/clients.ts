@@ -29,6 +29,14 @@ export interface ServiceItem {
   price?: string | null
 }
 
+/** "O que dizem os clientes": digitado no cadastro (nunca das avaliações do Google). */
+export interface Testimonial {
+  text: string
+  author: string
+  /** 1 a 5. */
+  rating: number
+}
+
 export interface Theme {
   primary: string
   secondary?: string | null
@@ -175,6 +183,8 @@ export interface Client {
   galleryVideosEnabled: boolean
   /** Fundo do topo primeiro, depois a galeria na ordem de envio. */
   media: MediaItem[]
+  /** Na ordem em que a vitrine mostra; vazio = a vitrine fica sem essa parte. */
+  testimonials: Testimonial[]
 }
 
 export interface ClientSummary {
@@ -227,6 +237,7 @@ export interface ClientPayload {
   heroMediaEnabled: boolean
   galleryPhotosEnabled: boolean
   galleryVideosEnabled: boolean
+  testimonials: Testimonial[]
 }
 
 export interface ClientListParams {

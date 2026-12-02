@@ -47,6 +47,7 @@ const CLIENT: Client = {
   galleryPhotosEnabled: false,
   galleryVideosEnabled: true,
   media: [],
+  testimonials: [{ text: 'Melhor pão da cidade.\nSempre quentinho.', author: 'Maria S.', rating: 5 }],
 }
 
 describe('formModel', () => {
@@ -88,6 +89,49 @@ describe('formModel', () => {
     expect(payload.services).toEqual([{ name: 'Pão francês', description: null, price: 'R$ 0,90' }])
     // As caixas de mídia vão e voltam como estão.
     expect(payload).toMatchObject({ heroMediaEnabled: true, galleryPhotosEnabled: false, galleryVideosEnabled: true })
+    // Depoimentos: a quebra de linha do texto fica.
+    expect(payload.testimonials).toEqual([
+      { text: 'Melhor pão da cidade.\nSempre quentinho.', author: 'Maria S.', rating: 5 },
+    ])
+  })
+
+  it('depoimentos: tira espaços das pontas e cadastro novo começa sem nenhum', () => {
+    expect(formToPayload(emptyClientForm()).testimonials).toEqual([])
+
+    const values = {
+      ...clientToForm(CLIENT),
+      testimonials: [{ text: '  Atendimento nota 10.  ', author: ' João P. ', rating: 4 }],
+    }
+    expect(formToPayload(values).testimonials).toEqual([{ text: 'Atendimento nota 10.', author: 'João P.', rating: 4 }])
+  })
+
+  it('depoimentos: valida texto, autor, nota e o limite de 6', () => {
+    const base = clientToForm(CLIENT)
+    const invalid = clientFormSchema.safeParse({
+      ...base,
+      testimonials: [
+        { text: '   ', author: 'Ana', rating: 5 },
+        { text: 'Ótimo.', author: '', rating: 5 },
+        { text: 'Ótimo.', author: 'Ana', rating: 0 },
+        { text: 'x'.repeat(401), author: 'Ana', rating: 6 },
+      ],
+    })
+    expect(invalid.success).toBe(false)
+    const paths = invalid.error?.issues.map((i) => i.path.join('.'))
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'testimonials.0.text',
+        'testimonials.1.author',
+        'testimonials.2.rating',
+        'testimonials.3.text',
+        'testimonials.3.rating',
+      ]),
+    )
+
+    const seven = Array.from({ length: 7 }, () => ({ text: 'Ótimo.', author: 'Ana', rating: 5 }))
+    const tooMany = clientFormSchema.safeParse({ ...base, testimonials: seven })
+    expect(tooMany.error?.issues.map((i) => i.message)).toContain('No máximo 6 depoimentos.')
+    expect(clientFormSchema.safeParse({ ...base, testimonials: seven.slice(0, 6) }).success).toBe(true)
   })
 
   it('cadastro novo: mídia da vitrine começa desligada', () => {
@@ -115,6 +159,7 @@ describe('formModel', () => {
     ['phone', 'phone'],
     ['theme.primary', 'theme.primary'],
     ['services[2].name', 'services.2.name'],
+    ['testimonials[1].text', 'testimonials.1.text'],
     ['openingHours[SUN][0].close', 'hours.6.ranges.0.close'],
     ['whatsappEnabled', null],
     ['algoQueNaoExiste', null],

@@ -251,3 +251,8 @@ export const MEDIA_MAX_GALLERY_VIDEOS = 3
 /** O fundo usa os primeiros 20 s do vídeo; a galeria, os primeiros 30 s. */
 export const HERO_VIDEO_SECONDS = 20
 export const GALLERY_VIDEO_SECONDS = 30
+
+/** "O que dizem os clientes": iguais aos limites do backend (Testimonial e ClientRequest). */
+export const TESTIMONIALS_MAX = 6
+export const TESTIMONIAL_TEXT_MAX = 400
+export const TESTIMONIAL_AUTHOR_MAX = 60

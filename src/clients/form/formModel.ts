@@ -9,7 +9,13 @@ import type {
   TimeRange,
   Weekday,
 } from '../../api/clients'
-import { AMENITY_CODES, WEEKDAYS } from '../constants'
+import {
+  AMENITY_CODES,
+  TESTIMONIAL_AUTHOR_MAX,
+  TESTIMONIAL_TEXT_MAX,
+  TESTIMONIALS_MAX,
+  WEEKDAYS,
+} from '../constants'
 import { HEX_COLOR } from '../contrast'
 
 /**
@@ -50,6 +56,7 @@ export interface ClientFormValues {
   heroMediaEnabled: boolean
   galleryPhotosEnabled: boolean
   galleryVideosEnabled: boolean
+  testimonials: Array<{ text: string; author: string; rating: number }>
 }
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -108,6 +115,23 @@ export const clientFormSchema = z.object({
   heroMediaEnabled: z.boolean(),
   galleryPhotosEnabled: z.boolean(),
   galleryVideosEnabled: z.boolean(),
+  testimonials: z
+    .array(
+      z.object({
+        text: z
+          .string()
+          .trim()
+          .min(1, 'Escreva o depoimento.')
+          .max(TESTIMONIAL_TEXT_MAX, `No máximo ${TESTIMONIAL_TEXT_MAX} caracteres.`),
+        author: z
+          .string()
+          .trim()
+          .min(1, 'Informe quem escreveu.')
+          .max(TESTIMONIAL_AUTHOR_MAX, `No máximo ${TESTIMONIAL_AUTHOR_MAX} caracteres.`),
+        rating: z.number().int().min(1, 'Dê uma nota de 1 a 5.').max(5, 'Dê uma nota de 1 a 5.'),
+      }),
+    )
+    .max(TESTIMONIALS_MAX, `No máximo ${TESTIMONIALS_MAX} depoimentos.`),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -145,6 +169,7 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     heroMediaEnabled: false,
     galleryPhotosEnabled: false,
     galleryVideosEnabled: false,
+    testimonials: [],
   }
 }
 
@@ -197,6 +222,7 @@ export function clientToForm(client: Client): ClientFormValues {
     heroMediaEnabled: client.heroMediaEnabled ?? false,
     galleryPhotosEnabled: client.galleryPhotosEnabled ?? false,
     galleryVideosEnabled: client.galleryVideosEnabled ?? false,
+    testimonials: (client.testimonials ?? []).map((t) => ({ text: t.text, author: t.author, rating: t.rating })),
   }
 }
 
@@ -242,6 +268,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     heroMediaEnabled: values.heroMediaEnabled,
     galleryPhotosEnabled: values.galleryPhotosEnabled,
     galleryVideosEnabled: values.galleryVideosEnabled,
+    testimonials: values.testimonials.map((t) => ({ text: t.text.trim(), author: t.author.trim(), rating: t.rating })),
   }
 }
 
@@ -266,6 +293,7 @@ const TOP_LEVEL_FIELDS = new Set<string>([
   'preferredTemplate',
   'notes',
   'amenities',
+  'testimonials',
 ])
 
 /**
