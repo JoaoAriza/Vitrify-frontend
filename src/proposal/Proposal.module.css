@@ -1,0 +1,138 @@
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.tiers legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tier:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.tierName {
+  font-weight: 600;
+}
+
+.tierPrice {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 45%, transparent);
+  border-radius: 999px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.details p {
+  margin: 0;
+}
+
+.details strong {
+  color: var(--color-text);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+/* ── Tabela de preços (Configurações) ── */
+
+.country {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr);
+  gap: var(--space-3);
+  max-width: 460px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.prices {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.prices th,
+.prices td {
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.prices thead th {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.prices tbody th {
+  font-weight: 600;
+}
+
+.prices input {
+  width: 100%;
+  min-width: 84px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowHint {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 640px) {
+  .tier {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tierPrice {
+    grid-column: 2;
+    text-align: left;
+  }
+}

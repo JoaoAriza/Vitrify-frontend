@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
 import { fetchSettings } from '../api/settings'
+import { TierPricesManager } from '../proposal/TierPricesManager'
 import { ChangePasswordForm } from '../settings/ChangePasswordForm'
 import { DoNotContactManager } from '../settings/DoNotContactManager'
 import { MapsLimitForm } from '../settings/MapsLimitForm'
@@ -42,6 +43,11 @@ export function SettingsPage() {
         <div className={`${styles.card} ${styles.wide}`}>
           <h2 className={styles.cardTitle}>Fila do dia</h2>
           {settings.data && <QueueSettingsForm settings={settings.data} />}
+        </div>
+
+        <div className={`${styles.card} ${styles.wide}`}>
+          <h2 className={styles.cardTitle}>Preços por nível</h2>
+          <TierPricesManager />
         </div>
 
         <div className={`${styles.card} ${styles.wide}`}>
