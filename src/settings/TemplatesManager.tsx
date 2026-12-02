@@ -21,9 +21,11 @@ const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
   VIDEO: 'Envio do vídeo',
   BENEFICIOS_AMOSTRA: 'Benefícios após a imagem',
   BENEFICIOS_VIDEO: 'Benefícios após o vídeo',
+  PROPOSTA: 'Proposta',
 }
 
-const VARIABLES = ['estabelecimento', 'cidade', 'meuNome', 'minhaEmpresa', 'link'] as const
+const VARIABLES = ['estabelecimento', 'cidade', 'meuNome', 'minhaEmpresa', 'link']
+const PROPOSAL_VARIABLES = ['estabelecimento', 'cidade', 'pacote', 'itens', 'valores', 'meuNome', 'minhaEmpresa']
 
 type Editing = { id: string | null; input: TemplateInput }
 
@@ -36,8 +38,8 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
 
   const debouncedBody = useDebouncedValue(input.body, 300)
   const preview = useQuery({
-    queryKey: ['template-preview', debouncedBody],
-    queryFn: () => previewTemplate(debouncedBody),
+    queryKey: ['template-preview', input.purpose, debouncedBody],
+    queryFn: () => previewTemplate(debouncedBody, input.purpose),
     enabled: debouncedBody.trim().length > 0,
   })
 
@@ -140,7 +142,7 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
           Mensagem
         </label>
         <div className={styles.chips} aria-label="Inserir variável">
-          {VARIABLES.map((v) => (
+          {(input.purpose === 'PROPOSTA' ? PROPOSAL_VARIABLES : VARIABLES).map((v) => (
             <button key={v} type="button" className={styles.chip} onClick={() => insertVariable(v)}>
               {`{{${v}}}`}
             </button>
@@ -155,7 +157,11 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
           onChange={(e) => setInput({ ...input, body: e.target.value })}
           aria-invalid={errors.body || unknown.length ? 'true' : 'false'}
         />
-        <span className={forms.hint}>{'{{link}}'} fica vazio enquanto as vitrines só existem neste PC.</span>
+        <span className={forms.hint}>
+          {input.purpose === 'PROPOSTA'
+            ? '{{pacote}} é o nome do nível, {{itens}} é a lista do que ele inclui e {{valores}} são a criação e a mensalidade. Os três saem no idioma do cliente.'
+            : '{{link}} fica vazio enquanto as vitrines só existem neste PC.'}
+        </span>
         {errors.body && <span className={forms.error}>{errors.body}</span>}
         {!errors.body && unknown.length > 0 && (
           <span className={forms.error} role="alert">

@@ -8,7 +8,8 @@ import type { SentState } from './SentNotice'
 import { openBlankTab, sendTabTo } from './whatsapp'
 import styles from './Contact.module.css'
 
-const PURPOSE_SHORT: Record<TemplatePurpose, string> = {
+/** A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. */
+const PURPOSE_SHORT: Record<Exclude<TemplatePurpose, 'PROPOSTA'>, string> = {
   AMOSTRA: 'primeiro contato',
   VIDEO: 'vídeo',
   BENEFICIOS_AMOSTRA: 'benefícios após a imagem',
@@ -48,7 +49,9 @@ export function ConversationPanel({ clientId, locale, onSent }: ConversationPane
     onError: (e) => setError(toProblem(e).detail),
   })
 
-  const options = (templates.data ?? []).filter((t) => t.locale === locale)
+  const options = (templates.data ?? []).flatMap((t) =>
+    t.locale === locale && t.purpose !== 'PROPOSTA' ? [{ ...t, purpose: PURPOSE_SHORT[t.purpose] }] : [],
+  )
   const p = preview.data
 
   return (
@@ -73,7 +76,7 @@ export function ConversationPanel({ clientId, locale, onSent }: ConversationPane
           <option value="">Nenhum — só abrir a conversa</option>
           {options.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.name} ({PURPOSE_SHORT[t.purpose]})
+              {t.name} ({t.purpose})
             </option>
           ))}
         </select>

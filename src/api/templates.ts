@@ -1,7 +1,10 @@
 import { api } from './client'
 
-/** BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo. */
-export type TemplatePurpose = 'AMOSTRA' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO'
+/**
+ * BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo.
+ * PROPOSTA = nível e preço; tem variáveis só dela (pacote, itens, valores).
+ */
+export type TemplatePurpose = 'AMOSTRA' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO' | 'PROPOSTA'
 
 export interface MessageTemplate {
   id: string
@@ -40,7 +43,7 @@ export async function deleteTemplate(id: string): Promise<void> {
   await api.delete(`/api/message-templates/${id}`)
 }
 
-export async function previewTemplate(body: string, clientId?: string): Promise<TemplatePreview> {
-  const { data } = await api.post<TemplatePreview>('/api/message-templates/preview', { body, clientId })
+export async function previewTemplate(body: string, purpose: TemplatePurpose): Promise<TemplatePreview> {
+  const { data } = await api.post<TemplatePreview>('/api/message-templates/preview', { body, purpose })
   return data
 }

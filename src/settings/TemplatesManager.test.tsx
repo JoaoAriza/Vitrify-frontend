@@ -65,6 +65,7 @@ describe('TemplatesManager', () => {
       'Envio do vídeo',
       'Benefícios após a imagem',
       'Benefícios após o vídeo',
+      'Proposta',
     ])
     await user.selectOptions(purpose, 'BENEFICIOS_AMOSTRA')
     await user.type(screen.getByLabelText('Nome'), 'Benefícios curtos')
@@ -75,6 +76,20 @@ describe('TemplatesManager', () => {
     await waitFor(() =>
       expect(createTemplate).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'BENEFICIOS_AMOSTRA' })),
     )
+  })
+
+  it('a proposta tem as variáveis dela, e a prévia vai com a finalidade', async () => {
+    const user = userEvent.setup()
+    renderManager()
+
+    await user.click(await screen.findByRole('button', { name: '+ Novo template' }))
+    expect(screen.getByRole('button', { name: '{{link}}' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Finalidade'), 'PROPOSTA')
+    expect(screen.queryByRole('button', { name: '{{link}}' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '{{valores}}' }))
+
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('{{valores}}')
+    await waitFor(() => expect(previewTemplate).toHaveBeenCalledWith('{{valores}}', 'PROPOSTA'))
   })
 
   it('o botão da variável insere no texto e a prévia usa dados de exemplo', async () => {
