@@ -33,6 +33,8 @@ export interface ContactPreview {
   windowClosesAt: string | null
   /** Freio de qualidade ligado: o motivo e até quando. */
   brakeReason: string | null
+  /** Frase de benefícios para depois da imagem / do vídeo (null sem template). */
+  followUp: string | null
 }
 
 export interface SentContact {
@@ -44,6 +46,8 @@ export interface SentContact {
   showcase: ShowcaseRef | null
   sentAt: string
   undoUntil: string
+  /** Frase de benefícios para copiar depois da mídia (null sem template ou na conversa). */
+  followUp: string | null
 }
 
 export interface ContactRecord {
@@ -56,6 +60,7 @@ export interface ContactRecord {
   sentAt: string
   undone: boolean
   undoUntil: string
+  followUp: string | null
 }
 
 export async function fetchContactPreview(

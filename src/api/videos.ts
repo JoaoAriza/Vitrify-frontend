@@ -26,6 +26,8 @@ export interface SentVideo {
   locale: string
   sentAt: string
   undoUntil: string
+  /** Frase de benefícios para depois do vídeo (null sem template). */
+  followUp: string | null
 }
 
 export const PENDING_VIDEOS_KEY = ['videos', 'pending'] as const

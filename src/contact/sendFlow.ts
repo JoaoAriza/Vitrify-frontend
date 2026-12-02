@@ -39,5 +39,6 @@ function toSentContact(opened: QueueOpened): SentContact {
     showcase: null,
     sentAt: opened.sentAt,
     undoUntil: opened.undoUntil,
+    followUp: opened.followUp,
   }
 }

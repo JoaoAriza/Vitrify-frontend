@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { undoContact, type SentContact } from '../api/contacts'
 import { toProblem } from '../api/problem'
 import forms from '../styles/forms.module.css'
+import { FollowUpCopy } from './FollowUp'
 import { formatTime } from './format'
 import styles from './Contact.module.css'
 
@@ -56,6 +57,9 @@ export function SentNotice({ state, onUndone, onDismiss }: SentNoticeProps) {
       )}
       {sent.kind === 'VIDEO' && (
         <p>O vídeo (envio.mp4) foi baixado: no WhatsApp, envie o texto e anexe o vídeo.</p>
+      )}
+      {sent.followUp && sent.kind !== 'TEXTO' && (
+        <FollowUpCopy text={sent.followUp} after={sent.kind === 'VIDEO' ? 'vídeo' : 'imagem'} />
       )}
       {!tabOpened && (
         <p>

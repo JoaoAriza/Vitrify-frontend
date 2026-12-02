@@ -70,6 +70,13 @@
   border-radius: var(--radius-sm);
 }
 
+/* Frase de benefícios: depois da imagem / do vídeo. */
+.followUp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .sample {
   margin: 0;
   display: flex;

@@ -16,6 +16,17 @@ export async function copyImageToClipboard(pngUrl: string): Promise<void> {
 }
 
 /**
+ * Copia a frase de benefícios (texto puro). Vem de um clique nesta aba, depois de voltar do
+ * WhatsApp: a imagem já foi colada lá, então a área de transferência pode ser reaproveitada.
+ */
+export async function copyTextToClipboard(text: string): Promise<void> {
+  if (!navigator.clipboard) {
+    throw new Error('Este navegador não copia texto.')
+  }
+  await navigator.clipboard.writeText(text)
+}
+
+/**
  * Abre uma aba vazia ainda dentro do clique (senão o bloqueador de pop-up barra) e só depois
  * aponta para o wa.me — o link só existe quando o backend registra o envio.
  */

@@ -34,6 +34,8 @@ export interface QueueItem {
   blockers: string[]
   contactId: string | null
   undoUntil: string | null
+  /** Frase de benefícios para depois da imagem (null sem template). */
+  followUp: string | null
 }
 
 /** Adiado 3 vezes: só volta se eu fixar. */
@@ -75,6 +77,7 @@ export interface QueueOpened {
   locale: string
   sentAt: string
   undoUntil: string
+  followUp: string | null
 }
 
 export const QUEUE_KEY = ['queue', 'today'] as const

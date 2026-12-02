@@ -50,5 +50,6 @@ function toSentContact(sent: SentVideo): SentContact {
     showcase: null,
     sentAt: sent.sentAt,
     undoUntil: sent.undoUntil,
+    followUp: sent.followUp,
   }
 }
