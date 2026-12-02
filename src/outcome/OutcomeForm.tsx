@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import type { TemplateCode } from '../api/clients'
 import { registerOutcome, type OutcomeInput, type RefusalReason } from '../api/outcomes'
 import { REFUSAL_LABELS } from './labels'
 import { toProblem } from '../api/problem'
+import { fetchProposalOptions } from '../api/proposals'
 import { TEMPLATES } from '../clients/constants'
+import { formatDateTime } from '../contact/format'
+import { amountText } from '../proposal/format'
 import forms from '../styles/forms.module.css'
 import styles from './Outcome.module.css'
 
@@ -21,8 +24,11 @@ interface Values {
   decidedOn: string
   refusalReason: RefusalReason | ''
   refusalNote: string
-  dealValue: string
-  currency: string
+  /** null = não mexi: vale o da última proposta. */
+  tier: string | null
+  dealValue: string | null
+  monthlyValue: string | null
+  currency: string | null
   chosenTemplate: TemplateCode | ''
   notes: string
   addToDoNotContact: boolean
@@ -33,16 +39,19 @@ const EMPTY: Values = {
   decidedOn: '',
   refusalReason: '',
   refusalNote: '',
-  dealValue: '',
-  currency: '',
+  tier: null,
+  dealValue: null,
+  monthlyValue: null,
+  currency: null,
   chosenTemplate: '',
   notes: '',
   addToDoNotContact: false,
 }
 
 /**
- * Registrar resultado (HANDOFF §4.6): amostra aceita (libera o vídeo), fechou (valor, moeda,
- * modelo escolhido) ou recusou (motivo; "bloqueou ou denunciou" sugere a lista não contatar).
+ * Registrar resultado (HANDOFF §4.6): amostra aceita (libera o vídeo), fechou (nível, criação,
+ * mensalidade e modelo escolhido, começando pela última proposta) ou recusou (motivo; "bloqueou
+ * ou denunciou" sugere a lista não contatar).
  */
 export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: () => void }) {
   const [v, setV] = useState<Values>(EMPTY)
@@ -55,6 +64,15 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
     setSaved(null)
   }
 
+  const proposal = useQuery({ queryKey: ['proposal', clientId], queryFn: () => fetchProposalOptions(clientId) })
+  const last = proposal.data?.last
+  const deal = {
+    tier: v.tier ?? (last ? String(last.tier) : ''),
+    dealValue: v.dealValue ?? amountText(last?.setup),
+    monthlyValue: v.monthlyValue ?? amountText(last?.monthly),
+    currency: v.currency ?? last?.currency ?? '',
+  }
+
   const save = useMutation({
     mutationFn: (values: Values) =>
       registerOutcome(clientId, {
@@ -62,8 +80,10 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
         decidedOn: values.decidedOn || null,
         refusalReason: values.result === 'RECUSOU' && values.refusalReason ? values.refusalReason : null,
         refusalNote: values.result === 'RECUSOU' ? values.refusalNote.trim() || null : null,
-        dealValue: values.result === 'FECHADO' && values.dealValue !== '' ? Number(values.dealValue) : null,
-        currency: values.result === 'FECHADO' ? values.currency.trim() || null : null,
+        tier: values.result === 'FECHADO' && deal.tier !== '' ? Number(deal.tier) : null,
+        dealValue: values.result === 'FECHADO' && deal.dealValue !== '' ? Number(deal.dealValue) : null,
+        monthlyValue: values.result === 'FECHADO' && deal.monthlyValue !== '' ? Number(deal.monthlyValue) : null,
+        currency: values.result === 'FECHADO' ? deal.currency.trim() || null : null,
         chosenTemplate: values.result !== 'RECUSOU' && values.chosenTemplate ? values.chosenTemplate : null,
         notes: values.notes.trim() || null,
         addToDoNotContact: values.result === 'RECUSOU' && values.addToDoNotContact,
@@ -153,6 +173,26 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
         {v.result === 'FECHADO' && (
           <>
             <div className={forms.field}>
+              <label className={forms.label} htmlFor="tier">
+                Nível
+              </label>
+              <select
+                id="tier"
+                className={forms.input}
+                value={deal.tier}
+                onChange={(e) => set('tier', e.target.value)}
+                aria-invalid={errors.tier ? true : undefined}
+              >
+                <option value="">—</option>
+                {proposal.data?.tiers.map((t) => (
+                  <option key={t.number} value={t.number}>
+                    {t.number} · {t.name}
+                  </option>
+                ))}
+              </select>
+              {errors.tier && <span className={forms.error}>{errors.tier}</span>}
+            </div>
+            <div className={forms.field}>
               <label className={forms.label} htmlFor="dealValue">
                 Valor fechado
               </label>
@@ -162,11 +202,28 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
                 min={0}
                 step="0.01"
                 className={forms.input}
-                value={v.dealValue}
+                value={deal.dealValue}
                 onChange={(e) => set('dealValue', e.target.value)}
                 aria-invalid={errors.dealValue ? true : undefined}
               />
+              <span className={forms.hint}>Criação, pagamento único.</span>
               {errors.dealValue && <span className={forms.error}>{errors.dealValue}</span>}
+            </div>
+            <div className={forms.field}>
+              <label className={forms.label} htmlFor="monthlyValue">
+                Mensalidade
+              </label>
+              <input
+                id="monthlyValue"
+                type="number"
+                min={0}
+                step="0.01"
+                className={forms.input}
+                value={deal.monthlyValue}
+                onChange={(e) => set('monthlyValue', e.target.value)}
+                aria-invalid={errors.monthlyValue ? true : undefined}
+              />
+              {errors.monthlyValue && <span className={forms.error}>{errors.monthlyValue}</span>}
             </div>
             <div className={forms.field}>
               <label className={forms.label} htmlFor="currency">
@@ -177,7 +234,7 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
                 className={forms.input}
                 placeholder="a do país"
                 maxLength={3}
-                value={v.currency}
+                value={deal.currency}
                 onChange={(e) => set('currency', e.target.value.toUpperCase())}
               />
               {errors.currency && <span className={forms.error}>{errors.currency}</span>}
@@ -206,6 +263,12 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
           </div>
         )}
       </div>
+
+      {v.result === 'FECHADO' && last && (
+        <p className={forms.hint}>
+          Preenchido com a proposta de {formatDateTime(last.sentAt)}: ajuste se fechou por outro valor.
+        </p>
+      )}
 
       {v.result === 'RECUSOU' && (
         <>

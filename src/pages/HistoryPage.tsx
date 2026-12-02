@@ -45,6 +45,7 @@ export function HistoryPage() {
       queryClient.invalidateQueries({ queryKey: ['client', id] }),
       queryClient.invalidateQueries({ queryKey: ['clients'] }),
       queryClient.invalidateQueries({ queryKey: ['contact-preview', id] }),
+      queryClient.invalidateQueries({ queryKey: ['proposal', id] }), // respondeu libera, recusou impede
       queryClient.invalidateQueries({ queryKey: PENDING_VIDEOS_KEY }),
       queryClient.invalidateQueries({ queryKey: ['queue'] }), // recusas mexem no freio
     ])

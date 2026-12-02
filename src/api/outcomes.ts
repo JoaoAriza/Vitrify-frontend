@@ -17,9 +17,14 @@ export interface OutcomeInput {
   decidedOn: string | null
   refusalReason: RefusalReason | null
   refusalNote: string | null
+  /** Criação, pagamento único. */
   dealValue: number | null
   /** Vazio = a moeda do país do cliente. */
   currency: string | null
+  /** Nível vendido, de 1 a 5. */
+  tier: number | null
+  /** 0 = deixou de ter mensalidade. */
+  monthlyValue: number | null
   chosenTemplate: TemplateCode | null
   notes: string | null
   addToDoNotContact: boolean
@@ -32,6 +37,8 @@ export interface Outcome {
   refusalNote: string | null
   dealValue: number | null
   currency: string | null
+  tier: number | null
+  monthlyValue: number | null
   chosenTemplate: TemplateCode | null
   decidedAt: string
   notes: string | null

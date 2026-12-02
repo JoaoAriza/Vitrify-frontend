@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryPage } from './HistoryPage'
 import { getClient, type Client } from '../api/clients'
 import { addNote, fetchTimeline, markResponded, registerOutcome, type Timeline } from '../api/outcomes'
+import { fetchProposalOptions, type ProposalOptions } from '../api/proposals'
 import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
@@ -14,6 +15,16 @@ vi.mock('../api/outcomes', () => ({
   markResponded: vi.fn(),
   addNote: vi.fn(),
 }))
+
+vi.mock('../api/proposals', () => ({ fetchProposalOptions: vi.fn() }))
+
+const PROPOSAL = {
+  tiers: [
+    { number: 1, name: 'Site Vitrine' },
+    { number: 3, name: 'Site com Agenda e Painel' },
+  ],
+  last: null,
+} as unknown as ProposalOptions
 
 const CLIENT = {
   id: 'c1',
@@ -44,6 +55,7 @@ describe('HistoryPage', () => {
   beforeEach(() => {
     vi.mocked(getClient).mockReset().mockResolvedValue(CLIENT)
     vi.mocked(fetchTimeline).mockReset().mockResolvedValue(TIMELINE)
+    vi.mocked(fetchProposalOptions).mockReset().mockResolvedValue(PROPOSAL)
     vi.mocked(registerOutcome).mockReset()
     vi.mocked(markResponded).mockReset().mockResolvedValue()
     vi.mocked(addNote).mockReset().mockResolvedValue()
@@ -81,27 +93,59 @@ describe('HistoryPage', () => {
       refusalReason: 'BLOQUEOU_OU_DENUNCIOU',
       addToDoNotContact: true,
       dealValue: null,
+      tier: null,
+      monthlyValue: null,
     }))
     expect(await screen.findByText('Resultado registrado: recusou.')).toBeInTheDocument()
   })
 
-  it('fechou manda valor, moeda e modelo escolhido', async () => {
+  it('fechou manda nível, valor, mensalidade, moeda e modelo escolhido', async () => {
     vi.mocked(registerOutcome).mockResolvedValue({ id: 'o1', result: 'FECHADO' } as Awaited<ReturnType<typeof registerOutcome>>)
     const user = userEvent.setup()
     renderPage()
 
     await user.click(await screen.findByLabelText('Fechou'))
+    await user.selectOptions(await screen.findByLabelText('Nível'), '3 · Site com Agenda e Painel')
     await user.type(screen.getByLabelText('Valor fechado'), '1500')
+    await user.type(screen.getByLabelText('Mensalidade'), '152.5')
     await user.type(screen.getByLabelText('Moeda'), 'eur')
     await user.selectOptions(screen.getByLabelText('Modelo escolhido pelo cliente'), 'classico')
     await user.click(screen.getByRole('button', { name: 'Registrar resultado' }))
 
     expect(registerOutcome).toHaveBeenCalledWith('c1', expect.objectContaining({
       result: 'FECHADO',
+      tier: 3,
       dealValue: 1500,
+      monthlyValue: 152.5,
       currency: 'EUR',
       chosenTemplate: 'classico',
       refusalReason: null,
+    }))
+  })
+
+  it('fechou começa pelos valores da última proposta, e o que eu mudo vale', async () => {
+    vi.mocked(fetchProposalOptions).mockResolvedValue({
+      ...PROPOSAL,
+      last: { tier: 1, setup: 497, monthly: 69, currency: 'BRL', sentAt: '2026-12-01T13:00:00Z' },
+    })
+    vi.mocked(registerOutcome).mockResolvedValue({ id: 'o1', result: 'FECHADO' } as Awaited<ReturnType<typeof registerOutcome>>)
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByLabelText('Fechou'))
+    expect(await screen.findByText(/Preenchido com a proposta de 01\/12\/2026/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nível')).toHaveValue('1')
+    expect(screen.getByLabelText('Moeda')).toHaveValue('BRL')
+    await user.clear(screen.getByLabelText('Valor fechado'))
+    await user.type(screen.getByLabelText('Valor fechado'), '450')
+    await user.clear(screen.getByLabelText('Mensalidade'))
+    await user.click(screen.getByRole('button', { name: 'Registrar resultado' }))
+
+    expect(registerOutcome).toHaveBeenCalledWith('c1', expect.objectContaining({
+      tier: 1,
+      dealValue: 450,
+      monthlyValue: null,
+      currency: 'BRL',
     }))
   })
 
