@@ -17,6 +17,7 @@ import { fetchCountries } from '../api/reference'
 import { clientMeta } from '../clients/format'
 import { ClientForm } from '../clients/form/ClientForm'
 import { clientToForm, emptyClientForm } from '../clients/form/formModel'
+import { MediaManager } from '../clients/form/MediaManager'
 import { PhotoField } from '../clients/form/PhotoField'
 import forms from '../styles/forms.module.css'
 import { ClientHeader } from '../clients/ClientHeader'
@@ -85,6 +86,7 @@ function NewClient({ countries }: { countries: Countries }) {
             onRemove={() => setPendingPhoto(null)}
           />
         }
+        media={<p className={forms.hint}>Salve o cadastro para enviar as fotos e os vídeos.</p>}
       />
     </section>
   )
@@ -178,6 +180,7 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
             error={photoError}
           />
         }
+        media={<MediaManager clientId={id} media={data.media ?? []} hasPhoto={data.hasPhoto} onChange={setClient} />}
         footerExtra={
           <button type="button" className={forms.buttonDanger} onClick={confirmDelete} disabled={removal.isPending}>
             {removal.isPending ? 'Excluindo…' : 'Excluir cadastro'}
