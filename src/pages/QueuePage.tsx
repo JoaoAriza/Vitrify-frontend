@@ -204,7 +204,7 @@ export function QueuePage() {
               Pular
             </button>
             <span className={forms.hint}>
-              Copia a imagem e abre o WhatsApp com o texto: envie o texto e cole a imagem (Ctrl+V).
+              Copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V).
             </span>
           </div>
         </section>

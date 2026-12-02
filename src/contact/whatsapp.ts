@@ -28,7 +28,7 @@ export async function copyTextToClipboard(text: string): Promise<void> {
 
 /**
  * Abre uma aba vazia ainda dentro do clique (senão o bloqueador de pop-up barra) e só depois
- * aponta para o wa.me — o link só existe quando o backend registra o envio.
+ * aponta para o WhatsApp Web — o link só existe quando o backend registra o envio.
  */
 export function openBlankTab(): Window | null {
   return window.open('', '_blank')

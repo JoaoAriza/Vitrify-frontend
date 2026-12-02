@@ -145,7 +145,7 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
         </button>
       </div>
       <p className={forms.hint}>
-        “Enviar agora” copia a imagem e abre o WhatsApp com o texto: envie o texto e cole a imagem (Ctrl+V)
+        “Enviar agora” copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V)
         {p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}. Fora da
         janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.
       </p>
