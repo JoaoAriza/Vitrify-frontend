@@ -67,7 +67,7 @@ function opened(overrides: Partial<QueueOpened> = {}): QueueOpened {
   return {
     contactId: 'k1',
     itemId: 'item1',
-    waUrl: 'https://wa.me/5544999998888?text=Ol%C3%A1',
+    waUrl: 'https://web.whatsapp.com/send?phone=5544999998888&text=Ol%C3%A1',
     pngUrl: '/api/showcases/s1/png?device=mobile',
     message: 'Olá',
     locale: 'pt-BR',
@@ -134,7 +134,7 @@ describe('ContactPage', () => {
     expect(copyImageToClipboard).toHaveBeenCalledWith('/api/showcases/s1/png?device=mobile')
     expect(pinToQueue).toHaveBeenCalledWith('c1')
     expect(openQueueItem).toHaveBeenCalledWith('item1')
-    expect(tab.location.href).toBe('https://wa.me/5544999998888?text=Ol%C3%A1')
+    expect(tab.location.href).toBe('https://web.whatsapp.com/send?phone=5544999998888&text=Ol%C3%A1')
     expect(tab.opener).toBeNull()
     expect(await screen.findByText(/Primeiro contato registrado/)).toBeInTheDocument()
     expect(screen.getByText(/cole a imagem com Ctrl\+V/)).toBeInTheDocument()
@@ -160,14 +160,16 @@ describe('ContactPage', () => {
   it('aba bloqueada pelo navegador: o envio vale e aparece o link para abrir', async () => {
     vi.mocked(openBlankTab).mockReturnValue(null)
     vi.mocked(copyImageToClipboard).mockRejectedValue(new Error('sem permissão'))
-    vi.mocked(openQueueItem).mockResolvedValue(opened({ waUrl: 'https://wa.me/5544999998888', message: '' }))
+    vi.mocked(openQueueItem).mockResolvedValue(
+      opened({ waUrl: 'https://web.whatsapp.com/send?phone=5544999998888', message: '' }),
+    )
     renderPage()
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Enviar agora' }))
 
     expect(await screen.findByRole('link', { name: 'Abrir o WhatsApp' })).toHaveAttribute(
       'href',
-      'https://wa.me/5544999998888',
+      'https://web.whatsapp.com/send?phone=5544999998888',
     )
     expect(screen.getByText(/use “Baixar PNG”/)).toBeInTheDocument()
   })
@@ -210,7 +212,7 @@ describe('ContactPage', () => {
       ...PREVIEW,
       kind: 'TEXTO',
       message: '',
-      url: 'https://wa.me/5544999998888',
+      url: 'https://web.whatsapp.com/send?phone=5544999998888',
     })
     renderPage()
 

@@ -134,7 +134,7 @@ describe('QueuePage', () => {
     vi.mocked(openQueueItem).mockResolvedValue({
       contactId: 'k1',
       itemId: 'r1',
-      waUrl: 'https://wa.me/351912345678?text=Ol%C3%A1',
+      waUrl: 'https://web.whatsapp.com/send?phone=351912345678&text=Ol%C3%A1',
       pngUrl: RELEASED.pngUrl!,
       message: 'Olá',
       locale: 'pt-PT',
@@ -149,7 +149,7 @@ describe('QueuePage', () => {
 
     expect(copyImageToClipboard).toHaveBeenCalledWith(RELEASED.pngUrl)
     expect(openQueueItem).toHaveBeenCalledWith('r1')
-    expect(tab.location.href).toBe('https://wa.me/351912345678?text=Ol%C3%A1')
+    expect(tab.location.href).toBe('https://web.whatsapp.com/send?phone=351912345678&text=Ol%C3%A1')
     expect(await screen.findByRole('button', { name: /Desfazer \(\d+ s\)/ })).toBeInTheDocument()
     // Depois da imagem: a frase de benefícios fica pronta para copiar.
     expect(screen.getByRole('button', { name: 'Copiar frase de benefícios' })).toBeInTheDocument()

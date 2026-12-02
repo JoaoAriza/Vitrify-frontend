@@ -58,7 +58,7 @@ describe('PendingVideos', () => {
     vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
     vi.mocked(sendVideo).mockResolvedValue({
       contactId: 'k1',
-      waUrl: 'https://wa.me/5544999990001?text=Oi',
+      waUrl: 'https://web.whatsapp.com/send?phone=5544999990001&text=Oi',
       videoUrl: '/api/showcases/s1/video?variant=envio',
       message: 'Oi',
       locale: 'pt-BR',
@@ -78,7 +78,7 @@ describe('PendingVideos', () => {
 
     expect(sendVideo).toHaveBeenCalledWith('c1')
     expect(click).toHaveBeenCalled()
-    expect(tab.location.href).toBe('https://wa.me/5544999990001?text=Oi')
+    expect(tab.location.href).toBe('https://web.whatsapp.com/send?phone=5544999990001&text=Oi')
     expect(await screen.findByText(/Envio do vídeo registrado/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copiar frase de benefícios' })).not.toBeInTheDocument()
     click.mockRestore()
@@ -88,7 +88,7 @@ describe('PendingVideos', () => {
     vi.mocked(openBlankTab).mockReturnValue({ closed: false, opener: {}, location: { href: '' }, close: vi.fn() } as unknown as Window)
     vi.mocked(sendVideo).mockResolvedValue({
       contactId: 'k1',
-      waUrl: 'https://wa.me/5544999990001?text=Oi',
+      waUrl: 'https://web.whatsapp.com/send?phone=5544999990001&text=Oi',
       videoUrl: '/api/showcases/s1/video?variant=envio',
       message: 'Oi',
       locale: 'pt-BR',
