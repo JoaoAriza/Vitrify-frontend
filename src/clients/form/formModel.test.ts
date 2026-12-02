@@ -43,6 +43,10 @@ const CLIENT: Client = {
   googleRatingCount: 443,
   googleMapsUri: 'https://maps.google.com/?cid=1',
   showGoogleRating: true,
+  heroMediaEnabled: true,
+  galleryPhotosEnabled: false,
+  galleryVideosEnabled: true,
+  media: [],
 }
 
 describe('formModel', () => {
@@ -82,6 +86,16 @@ describe('formModel', () => {
     expect(payload.openingHours?.MON).toEqual([{ open: '06:00', close: '12:00' }])
     expect(payload.openingHours?.SUN).toEqual([])
     expect(payload.services).toEqual([{ name: 'Pão francês', description: null, price: 'R$ 0,90' }])
+    // As caixas de mídia vão e voltam como estão.
+    expect(payload).toMatchObject({ heroMediaEnabled: true, galleryPhotosEnabled: false, galleryVideosEnabled: true })
+  })
+
+  it('cadastro novo: mídia da vitrine começa desligada', () => {
+    expect(formToPayload(emptyClientForm())).toMatchObject({
+      heroMediaEnabled: false,
+      galleryPhotosEnabled: false,
+      galleryVideosEnabled: false,
+    })
   })
 
   it('valida cor e e-mail', () => {
