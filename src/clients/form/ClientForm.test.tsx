@@ -169,6 +169,40 @@ describe('ClientForm', () => {
     ])
   })
 
+  it('depoimentos: adiciona, valida, a nota vai como número e o limite é 6', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit)
+
+    expect(screen.getByText('Nenhum depoimento: a vitrine fica sem essa parte.')).toBeInTheDocument()
+    await fillRequired(user)
+    const add = screen.getByRole('button', { name: '+ Adicionar depoimento' })
+    await user.click(add)
+    await user.type(screen.getByLabelText('Depoimento 1 *'), 'Pão sempre quentinho.')
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+
+    // Sem autor não envia.
+    expect(await screen.findByText('Informe quem escreveu.')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Quem escreveu *'), 'Maria S.')
+    expect(screen.getByLabelText('Nota')).toHaveValue('5') // começa com 5
+    await user.selectOptions(screen.getByLabelText('Nota'), '4 estrelas')
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).testimonials).toEqual([
+      { text: 'Pão sempre quentinho.', author: 'Maria S.', rating: 4 },
+    ])
+
+    for (let i = 1; i < 6; i++) await user.click(add)
+    expect(screen.getByLabelText('Depoimento 6 *')).toBeInTheDocument()
+    expect(add).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Remover depoimento 6' }))
+    expect(screen.queryByLabelText('Depoimento 6 *')).not.toBeInTheDocument()
+    expect(add).toBeEnabled()
+  })
+
   it('comodidades marcadas e a nota do Google vão no payload', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     const user = userEvent.setup()

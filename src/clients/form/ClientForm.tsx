@@ -18,6 +18,7 @@ import { clientFormSchema, formToPayload, serverErrorPath, type ClientFormValues
 import { OpeningHoursEditor } from './OpeningHoursEditor'
 import { PhoneSection } from './PhoneSection'
 import { ServicesEditor } from './ServicesEditor'
+import { TestimonialsEditor } from './TestimonialsEditor'
 import { ThemeEditor } from './ThemeEditor'
 import styles from './ClientForm.module.css'
 
@@ -201,6 +202,11 @@ export function ClientForm({
         <fieldset className={styles.section}>
           <legend className={styles.sectionTitle}>Comodidades e nota do Google</legend>
           <AmenitiesEditor google={google} />
+        </fieldset>
+
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>O que dizem os clientes (opcional)</legend>
+          <TestimonialsEditor />
         </fieldset>
 
         <fieldset className={styles.section}>
