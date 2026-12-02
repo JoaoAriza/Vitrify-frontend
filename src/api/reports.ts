@@ -32,6 +32,8 @@ export interface ReportSummary {
   closeRate: number | null
   refused: number
   dealValue: Money[]
+  /** Mensalidades combinadas hoje, por moeda. */
+  monthlyValue: Money[]
   avgHoursToResponse: number | null
   avgDaysToClose: number | null
 }

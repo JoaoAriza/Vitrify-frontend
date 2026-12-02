@@ -45,6 +45,10 @@ const SUMMARY: ReportSummary = {
   closeRate: 25,
   refused: 2,
   dealValue: [{ currency: 'BRL', total: 1500 }],
+  monthlyValue: [
+    { currency: 'BRL', total: 152 },
+    { currency: 'EUR', total: 49 },
+  ],
   avgHoursToResponse: 16.3,
   avgDaysToClose: 8,
 }
@@ -103,6 +107,8 @@ describe('ReportsPage', () => {
     expect(within(response).getByText('75%')).toBeInTheDocument()
     expect(within(response).getByText('3 de 4')).toBeInTheDocument()
     expect(screen.getByText('R$ 1.500,00')).toBeInTheDocument()
+    const monthly = screen.getByText('Mensalidades').closest('div')!
+    expect(within(monthly).getByText(/R\$\s152,00\s+€\s49,00/)).toBeInTheDocument()
     expect(screen.getByText('16,3 h')).toBeInTheDocument()
     expect(screen.getByText('8 dias')).toBeInTheDocument()
   })

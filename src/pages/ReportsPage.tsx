@@ -448,7 +448,12 @@ function Tiles({ summary: s }: { summary: ReportSummary }) {
     {
       label: 'Valor fechado',
       value: s.dealValue.length === 0 ? '—' : s.dealValue.map(money).join('\n'),
-      hint: s.dealValue.length > 1 ? 'por moeda' : undefined,
+      hint: s.dealValue.length > 1 ? 'criação, por moeda' : 'criação',
+    },
+    {
+      label: 'Mensalidades',
+      value: s.monthlyValue.length === 0 ? '—' : s.monthlyValue.map(money).join('\n'),
+      hint: s.monthlyValue.length > 1 ? 'por mês, por moeda' : 'por mês',
     },
     {
       label: 'Tempo até a resposta',
