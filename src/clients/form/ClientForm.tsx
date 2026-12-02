@@ -4,7 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { ClientPayload } from '../../api/clients'
 import type { Country } from '../../api/reference'
 import { toProblem } from '../../api/problem'
-import { CATEGORIES, LOCALE_LABELS, SUPPORTED_LOCALES } from '../constants'
+import {
+  CATEGORIES,
+  LOCALE_LABELS,
+  MEDIA_MAX_GALLERY_PHOTOS,
+  MEDIA_MAX_GALLERY_VIDEOS,
+  SUPPORTED_LOCALES,
+} from '../constants'
 import forms from '../../styles/forms.module.css'
 import { AmenitiesEditor, type GoogleRatingInfo } from './AmenitiesEditor'
 import { Field } from './Field'
@@ -22,6 +28,8 @@ interface ClientFormProps {
   onSubmit: (payload: ClientPayload) => Promise<unknown>
   submitLabel: string
   photo: ReactNode
+  /** Envio de fotos e vídeos (fundo do topo e galeria), embaixo das caixas de seleção. */
+  media?: ReactNode
   /** Ações extras no rodapé (ex.: excluir). */
   footerExtra?: ReactNode
   /** Mensagem de sucesso (ex.: "Alterações salvas."). */
@@ -38,6 +46,7 @@ export function ClientForm({
   onSubmit,
   submitLabel,
   photo,
+  media,
   footerExtra,
   notice,
   google = null,
@@ -236,6 +245,29 @@ export function ClientForm({
         <fieldset className={styles.section}>
           <legend className={styles.sectionTitle}>Foto (opcional)</legend>
           {photo}
+        </fieldset>
+
+        <fieldset className={styles.section}>
+          <legend className={styles.sectionTitle}>Fotos e vídeos da vitrine</legend>
+          <p className={forms.hint}>
+            Marque o que entra na vitrine. As caixas valem quando você salva o cadastro; os arquivos sobem na
+            hora. Depois de mudar, gere as vitrines de novo.
+          </p>
+          <div className={styles.mediaToggles}>
+            <label className={forms.checkbox}>
+              <input type="checkbox" {...register('heroMediaEnabled')} /> Fundo do topo — foto ou vídeo atrás do
+              nome, com o texto por cima
+            </label>
+            <label className={forms.checkbox}>
+              <input type="checkbox" {...register('galleryPhotosEnabled')} /> Galeria de fotos (até{' '}
+              {MEDIA_MAX_GALLERY_PHOTOS})
+            </label>
+            <label className={forms.checkbox}>
+              <input type="checkbox" {...register('galleryVideosEnabled')} /> Vídeos na galeria (até{' '}
+              {MEDIA_MAX_GALLERY_VIDEOS}, sem som)
+            </label>
+          </div>
+          {media}
         </fieldset>
 
         <fieldset className={styles.section}>

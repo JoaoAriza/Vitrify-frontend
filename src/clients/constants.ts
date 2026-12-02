@@ -242,3 +242,12 @@ export const FAMILY_LABELS: Record<AmenityFamily, string> = {
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+/** Fotos e vídeos da vitrine (fundo do topo e galeria). Os mesmos limites do backend. */
+export const VIDEO_MAX_BYTES = 200 * 1024 * 1024
+export const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
+export const MEDIA_MAX_GALLERY_PHOTOS = 8
+export const MEDIA_MAX_GALLERY_VIDEOS = 3
+/** O fundo usa os primeiros 20 s do vídeo; a galeria, os primeiros 30 s. */
+export const HERO_VIDEO_SECONDS = 20
+export const GALLERY_VIDEO_SECONDS = 30

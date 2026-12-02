@@ -169,6 +169,12 @@ export interface Client {
   googleMapsUri: string | null
   /** A vitrine mostra a nota do Google (com o link para as avaliações). */
   showGoogleRating: boolean
+  /** Partes da vitrine com mídia: valem ao salvar o cadastro; a mídia sobe na hora. */
+  heroMediaEnabled: boolean
+  galleryPhotosEnabled: boolean
+  galleryVideosEnabled: boolean
+  /** Fundo do topo primeiro, depois a galeria na ordem de envio. */
+  media: MediaItem[]
 }
 
 export interface ClientSummary {
@@ -218,6 +224,9 @@ export interface ClientPayload {
   notes: string | null
   amenities: Amenity[]
   showGoogleRating: boolean
+  heroMediaEnabled: boolean
+  galleryPhotosEnabled: boolean
+  galleryVideosEnabled: boolean
 }
 
 export interface ClientListParams {
@@ -278,4 +287,48 @@ export async function removePhoto(id: string): Promise<Client> {
 /** A versão (updatedAt) na URL faz o navegador buscar a foto nova depois de uma troca. */
 export function photoUrl(id: string, version: string): string {
   return `/api/clients/${id}/photo?v=${encodeURIComponent(version)}`
+}
+
+/** Fundo do topo (1 foto ou vídeo) ou item da galeria (até 8 fotos e 3 vídeos). */
+export type MediaSlot = 'HERO' | 'GALLERY'
+export type MediaKind = 'PHOTO' | 'VIDEO'
+
+export interface MediaItem {
+  id: string
+  slot: MediaSlot
+  kind: MediaKind
+  width: number
+  height: number
+  /** Só vídeo: duração depois do corte (o fundo usa até 20 s; a galeria, até 30 s). */
+  durationMs: number | null
+  url: string
+  /** Só vídeo: a capa (um quadro do vídeo). */
+  posterUrl: string | null
+}
+
+/**
+ * Envia uma foto ou um vídeo. O vídeo é convertido no servidor (MP4 sem som, até 1280 px):
+ * por isso o prazo longo — o upload em si é rápido (mesmo PC), a conversão leva segundos.
+ */
+export async function uploadMedia(
+  id: string,
+  slot: MediaSlot,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<Client> {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await api.post<Client>(`/api/clients/${id}/media`, form, {
+    params: { slot },
+    timeout: 10 * 60_000,
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100))
+    },
+  })
+  return data
+}
+
+export async function removeMedia(id: string, mediaId: string): Promise<Client> {
+  const { data } = await api.delete<Client>(`/api/clients/${id}/media/${mediaId}`)
+  return data
 }

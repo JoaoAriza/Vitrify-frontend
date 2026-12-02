@@ -47,6 +47,9 @@ export interface ClientFormValues {
   notes: string
   amenities: Amenity[]
   showGoogleRating: boolean
+  heroMediaEnabled: boolean
+  galleryPhotosEnabled: boolean
+  galleryVideosEnabled: boolean
 }
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -102,6 +105,9 @@ export const clientFormSchema = z.object({
   notes: z.string().max(5000),
   amenities: z.array(z.custom<Amenity>((value) => AMENITY_CODES.includes(value as Amenity))).max(40),
   showGoogleRating: z.boolean(),
+  heroMediaEnabled: z.boolean(),
+  galleryPhotosEnabled: z.boolean(),
+  galleryVideosEnabled: z.boolean(),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -136,6 +142,9 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     notes: '',
     amenities: [],
     showGoogleRating: false,
+    heroMediaEnabled: false,
+    galleryPhotosEnabled: false,
+    galleryVideosEnabled: false,
   }
 }
 
@@ -185,6 +194,9 @@ export function clientToForm(client: Client): ClientFormValues {
     notes: client.notes ?? '',
     amenities: [...(client.amenities ?? [])],
     showGoogleRating: client.showGoogleRating ?? false,
+    heroMediaEnabled: client.heroMediaEnabled ?? false,
+    galleryPhotosEnabled: client.galleryPhotosEnabled ?? false,
+    galleryVideosEnabled: client.galleryVideosEnabled ?? false,
   }
 }
 
@@ -227,6 +239,9 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     notes: orNull(values.notes),
     amenities: values.amenities,
     showGoogleRating: values.showGoogleRating,
+    heroMediaEnabled: values.heroMediaEnabled,
+    galleryPhotosEnabled: values.galleryPhotosEnabled,
+    galleryVideosEnabled: values.galleryVideosEnabled,
   }
 }
 
