@@ -1,6 +1,7 @@
 import { api } from './client'
 
-export type TemplatePurpose = 'AMOSTRA' | 'VIDEO'
+/** BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo. */
+export type TemplatePurpose = 'AMOSTRA' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO'
 
 export interface MessageTemplate {
   id: string

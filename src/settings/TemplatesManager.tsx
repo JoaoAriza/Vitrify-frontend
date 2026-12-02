@@ -19,6 +19,8 @@ import styles from './TemplatesManager.module.css'
 const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
   AMOSTRA: 'Primeiro contato',
   VIDEO: 'Envio do vídeo',
+  BENEFICIOS_AMOSTRA: 'Benefícios após a imagem',
+  BENEFICIOS_VIDEO: 'Benefícios após o vídeo',
 }
 
 const VARIABLES = ['estabelecimento', 'cidade', 'meuNome', 'minhaEmpresa', 'link'] as const

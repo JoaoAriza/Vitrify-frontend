@@ -2,11 +2,18 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { fetchContactPreview, sendContact } from '../api/contacts'
 import { toProblem } from '../api/problem'
-import { listTemplates } from '../api/templates'
+import { listTemplates, type TemplatePurpose } from '../api/templates'
 import forms from '../styles/forms.module.css'
 import type { SentState } from './SentNotice'
 import { openBlankTab, sendTabTo } from './whatsapp'
 import styles from './Contact.module.css'
+
+const PURPOSE_SHORT: Record<TemplatePurpose, string> = {
+  AMOSTRA: 'primeiro contato',
+  VIDEO: 'vídeo',
+  BENEFICIOS_AMOSTRA: 'benefícios após a imagem',
+  BENEFICIOS_VIDEO: 'benefícios após o vídeo',
+}
 
 interface ConversationPanelProps {
   clientId: string
@@ -66,7 +73,7 @@ export function ConversationPanel({ clientId, locale, onSent }: ConversationPane
           <option value="">Nenhum — só abrir a conversa</option>
           {options.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.name} ({t.purpose === 'VIDEO' ? 'vídeo' : 'primeiro contato'})
+              {t.name} ({PURPOSE_SHORT[t.purpose]})
             </option>
           ))}
         </select>
