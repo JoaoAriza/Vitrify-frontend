@@ -52,6 +52,20 @@ export type Amenity =
   | 'DELIVERY'
   | 'CURBSIDE_PICKUP'
   | 'RESERVATIONS'
+  | 'IN_STORE_PICKUP'
+  | 'ONLINE_SALES'
+  | 'EXCHANGES'
+  | 'APPOINTMENTS'
+  | 'WALK_INS'
+  | 'HOME_SERVICE'
+  | 'ONLINE_SERVICE'
+  | 'EMERGENCY'
+  | 'PICKUP_AND_DELIVERY'
+  | 'FREE_ESTIMATE'
+  | 'WARRANTY'
+  | 'TRIAL_CLASS'
+  | 'PERSONAL_TRAINER'
+  | 'GROUP_CLASSES'
   | 'BREAKFAST'
   | 'BRUNCH'
   | 'LUNCH'
@@ -67,8 +81,14 @@ export type Amenity =
   | 'LIVE_MUSIC'
   | 'GOOD_FOR_CHILDREN'
   | 'GOOD_FOR_GROUPS'
+  | 'KIDS_AREA'
   | 'PETS_ALLOWED'
+  | 'FITTING_ROOM'
+  | 'WAITING_ROOM'
+  | 'LOCKER_ROOM'
   | 'RESTROOM'
+  | 'WIFI'
+  | 'AIR_CONDITIONING'
   | 'WHEELCHAIR_ENTRANCE'
   | 'WHEELCHAIR_PARKING'
   | 'WHEELCHAIR_RESTROOM'
@@ -76,11 +96,33 @@ export type Amenity =
   | 'CREDIT_CARD'
   | 'DEBIT_CARD'
   | 'NFC'
+  | 'PIX'
+  | 'INSTALLMENTS'
+  | 'HEALTH_PLANS'
   | 'CASH_ONLY'
   | 'FREE_PARKING'
   | 'PAID_PARKING'
   | 'STREET_PARKING'
   | 'VALET_PARKING'
+
+/** Tipo de negócio (pela categoria): decide quais comodidades aparecem. */
+export type AmenityFamily =
+  | 'FOOD'
+  | 'RETAIL'
+  | 'BEAUTY'
+  | 'HEALTH'
+  | 'FITNESS'
+  | 'PET'
+  | 'AUTO'
+  | 'OFFICE'
+  | 'HOME_SERVICES'
+  | 'OTHER'
+
+/** GET /api/amenities?category=: as comodidades do tipo de negócio, por grupo, com rótulo. */
+export interface AmenityCatalog {
+  family: AmenityFamily
+  groups: Array<{ code: string; label: string; items: Array<{ code: Amenity; label: string }> }>
+}
 
 export interface Client {
   id: string
@@ -183,6 +225,11 @@ export interface ClientListParams {
   status?: ClientStatus | ''
   page?: number
   size?: number
+}
+
+export async function fetchAmenityCatalog(category: string): Promise<AmenityCatalog> {
+  const { data } = await api.get<AmenityCatalog>('/api/amenities', { params: { category } })
+  return data
 }
 
 export async function listClients(params: ClientListParams): Promise<Page<ClientSummary>> {

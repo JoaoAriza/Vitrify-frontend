@@ -4,11 +4,47 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClientForm } from './ClientForm'
 import { emptyClientForm } from './formModel'
 import { inspectPhone, type Country } from '../../api/reference'
-import type { ClientPayload } from '../../api/clients'
+import { fetchAmenityCatalog, type AmenityCatalog, type ClientPayload } from '../../api/clients'
 import { httpError } from '../../test/http'
 import { renderRoutes } from '../../test/renderRoutes'
 
 vi.mock('../../api/reference', () => ({ inspectPhone: vi.fn() }))
+vi.mock('../../api/clients', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/clients')>()),
+  fetchAmenityCatalog: vi.fn(),
+}))
+
+const FOOD: AmenityCatalog = {
+  family: 'FOOD',
+  groups: [
+    {
+      code: 'SERVICE',
+      label: 'Opções de serviço',
+      items: [
+        { code: 'DINE_IN', label: 'Refeição no local' },
+        { code: 'TAKEOUT', label: 'Para viagem' },
+        { code: 'DELIVERY', label: 'Entrega' },
+      ],
+    },
+    {
+      code: 'PAYMENT',
+      label: 'Pagamento',
+      items: [
+        { code: 'CREDIT_CARD', label: 'Cartão de crédito' },
+        { code: 'NFC', label: 'Pagamento por aproximação' },
+      ],
+    },
+  ],
+}
+
+const RETAIL: AmenityCatalog = {
+  family: 'RETAIL',
+  groups: [
+    { code: 'SERVICE', label: 'Opções de serviço', items: [{ code: 'IN_STORE_PICKUP', label: 'Retirada na loja' }] },
+    { code: 'PLACE', label: 'Ambiente', items: [{ code: 'FITTING_ROOM', label: 'Provador' }] },
+    { code: 'PAYMENT', label: 'Pagamento', items: [{ code: 'PIX', label: 'Pix' }] },
+  ],
+}
 
 const COUNTRIES: Country[] = [
   {
@@ -62,6 +98,9 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 
 describe('ClientForm', () => {
   beforeEach(() => {
+    vi.mocked(fetchAmenityCatalog)
+      .mockReset()
+      .mockImplementation(async (category) => (category.toLowerCase().includes('roupa') ? RETAIL : FOOD))
     vi.mocked(inspectPhone).mockReset().mockResolvedValue({
       valid: true,
       e164: '+5544999998888',
@@ -154,7 +193,7 @@ describe('ClientForm', () => {
 
     expect(screen.getByText(/Nota no Google:/)).toHaveTextContent('Nota no Google: 4,7 ★ (443 avaliações)')
     expect(screen.getByRole('link', { name: 'ver no Google Maps' })).toHaveAttribute('href', 'https://maps.google.com/?cid=1')
-    expect(screen.getByLabelText('Entrega')).toBeChecked()
+    expect(await screen.findByLabelText('Entrega')).toBeChecked()
     await fillRequired(user)
     await user.click(screen.getByLabelText('Para viagem'))
     await user.click(screen.getByLabelText(/Mostrar a nota na vitrine/))
@@ -167,11 +206,43 @@ describe('ClientForm', () => {
     expect(payload.showGoogleRating).toBe(false)
   })
 
-  it('cliente sem nota do Google: sem o quadro da nota', () => {
+  it('cliente sem nota do Google: sem o quadro da nota', async () => {
     renderForm(vi.fn())
 
+    expect(await screen.findByLabelText('Pagamento por aproximação')).not.toBeChecked()
     expect(screen.queryByText(/Nota no Google:/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Pagamento por aproximação')).not.toBeChecked()
+  })
+
+  it('as comodidades acompanham a categoria e avisa o que sai ao salvar', async () => {
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={{ ...emptyClientForm(), category: 'Padaria', amenities: ['DINE_IN'] }}
+              countries={COUNTRIES}
+              onSubmit={vi.fn()}
+              submitLabel="Salvar alterações"
+              photo={<p>foto</p>}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+
+    expect(await screen.findByLabelText('Refeição no local')).toBeChecked()
+    expect(screen.getByText(/Comodidades de/)).toHaveTextContent('Comodidades de comida, pela categoria “Padaria”')
+
+    await user.clear(screen.getByLabelText('Categoria *'))
+    await user.type(screen.getByLabelText('Categoria *'), 'Loja de roupas')
+
+    expect(await screen.findByLabelText('Provador')).not.toBeChecked()
+    expect(screen.queryByLabelText('Refeição no local')).not.toBeInTheDocument()
+    expect(screen.getByText(/Comodidades de/)).toHaveTextContent('Comodidades de loja, pela categoria “Loja de roupas”')
+    expect(screen.getByRole('status')).toHaveTextContent('1 comodidade(s) marcada(s) não vale(m) para esta categoria')
   })
 
   it('mostra no campo o erro que o backend devolveu', async () => {

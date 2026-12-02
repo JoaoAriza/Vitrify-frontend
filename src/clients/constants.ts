@@ -1,4 +1,4 @@
-import type { ClientStatus, FontPairCode, TemplateCode, Weekday, Amenity } from '../api/clients'
+import type { ClientStatus, FontPairCode, TemplateCode, Weekday, Amenity, AmenityFamily } from '../api/clients'
 
 /** Lista curada (HANDOFF §4.2). O campo aceita texto livre; isto é só sugestão. */
 export const CATEGORIES = [
@@ -164,86 +164,80 @@ export function palettesFor(category: string): Palette[] {
   return [...(PALETTES_BY_CATEGORY[key] ?? []), ...GENERIC_PALETTES]
 }
 
-/** Comodidades por grupo, na ordem da vitrine (rótulos como na aba "Sobre" do Google Maps). */
-export const AMENITY_GROUPS: ReadonlyArray<{
-  code: string
-  label: string
-  items: ReadonlyArray<{ code: Amenity; label: string }>
-}> = [
-  {
-    code: 'SERVICE',
-    label: 'Opções de serviço',
-    items: [
-      { code: 'DINE_IN', label: 'Refeição no local' },
-      { code: 'TAKEOUT', label: 'Para viagem' },
-      { code: 'DELIVERY', label: 'Entrega' },
-      { code: 'CURBSIDE_PICKUP', label: 'Retirada na porta' },
-      { code: 'RESERVATIONS', label: 'Aceita reservas' },
-    ],
-  },
-  {
-    code: 'MENU',
-    label: 'No cardápio',
-    items: [
-      { code: 'BREAKFAST', label: 'Café da manhã' },
-      { code: 'BRUNCH', label: 'Brunch' },
-      { code: 'LUNCH', label: 'Almoço' },
-      { code: 'DINNER', label: 'Jantar' },
-      { code: 'COFFEE', label: 'Café' },
-      { code: 'DESSERT', label: 'Sobremesas' },
-      { code: 'VEGETARIAN', label: 'Opções vegetarianas' },
-      { code: 'BEER', label: 'Cerveja' },
-      { code: 'WINE', label: 'Vinho' },
-      { code: 'COCKTAILS', label: 'Drinques' },
-      { code: 'KIDS_MENU', label: 'Cardápio infantil' },
-    ],
-  },
-  {
-    code: 'PLACE',
-    label: 'Ambiente',
-    items: [
-      { code: 'OUTDOOR_SEATING', label: 'Mesas ao ar livre' },
-      { code: 'LIVE_MUSIC', label: 'Música ao vivo' },
-      { code: 'GOOD_FOR_CHILDREN', label: 'Bom para crianças' },
-      { code: 'GOOD_FOR_GROUPS', label: 'Bom para grupos' },
-      { code: 'PETS_ALLOWED', label: 'Aceita pets' },
-      { code: 'RESTROOM', label: 'Banheiro' },
-    ],
-  },
-  {
-    code: 'ACCESSIBILITY',
-    label: 'Acessibilidade',
-    items: [
-      { code: 'WHEELCHAIR_ENTRANCE', label: 'Entrada acessível para cadeira de rodas' },
-      { code: 'WHEELCHAIR_PARKING', label: 'Estacionamento acessível' },
-      { code: 'WHEELCHAIR_RESTROOM', label: 'Banheiro acessível' },
-      { code: 'WHEELCHAIR_SEATING', label: 'Assentos acessíveis' },
-    ],
-  },
-  {
-    code: 'PAYMENT',
-    label: 'Pagamento',
-    items: [
-      { code: 'CREDIT_CARD', label: 'Cartão de crédito' },
-      { code: 'DEBIT_CARD', label: 'Cartão de débito' },
-      { code: 'NFC', label: 'Pagamento por aproximação' },
-      { code: 'CASH_ONLY', label: 'Somente dinheiro' },
-    ],
-  },
-  {
-    code: 'PARKING',
-    label: 'Estacionamento',
-    items: [
-      { code: 'FREE_PARKING', label: 'Estacionamento gratuito' },
-      { code: 'PAID_PARKING', label: 'Estacionamento pago' },
-      { code: 'STREET_PARKING', label: 'Estacionamento na rua' },
-      { code: 'VALET_PARKING', label: 'Manobrista' },
-    ],
-  },
+/** Todos os códigos de comodidade (validação do formulário; o que aparece vem de /api/amenities). */
+export const AMENITY_CODES: ReadonlyArray<Amenity> = [
+  'DINE_IN',
+  'TAKEOUT',
+  'DELIVERY',
+  'CURBSIDE_PICKUP',
+  'RESERVATIONS',
+  'IN_STORE_PICKUP',
+  'ONLINE_SALES',
+  'EXCHANGES',
+  'APPOINTMENTS',
+  'WALK_INS',
+  'HOME_SERVICE',
+  'ONLINE_SERVICE',
+  'EMERGENCY',
+  'PICKUP_AND_DELIVERY',
+  'FREE_ESTIMATE',
+  'WARRANTY',
+  'TRIAL_CLASS',
+  'PERSONAL_TRAINER',
+  'GROUP_CLASSES',
+  'BREAKFAST',
+  'BRUNCH',
+  'LUNCH',
+  'DINNER',
+  'COFFEE',
+  'DESSERT',
+  'VEGETARIAN',
+  'BEER',
+  'WINE',
+  'COCKTAILS',
+  'KIDS_MENU',
+  'OUTDOOR_SEATING',
+  'LIVE_MUSIC',
+  'GOOD_FOR_CHILDREN',
+  'GOOD_FOR_GROUPS',
+  'KIDS_AREA',
+  'PETS_ALLOWED',
+  'FITTING_ROOM',
+  'WAITING_ROOM',
+  'LOCKER_ROOM',
+  'RESTROOM',
+  'WIFI',
+  'AIR_CONDITIONING',
+  'WHEELCHAIR_ENTRANCE',
+  'WHEELCHAIR_PARKING',
+  'WHEELCHAIR_RESTROOM',
+  'WHEELCHAIR_SEATING',
+  'CREDIT_CARD',
+  'DEBIT_CARD',
+  'NFC',
+  'PIX',
+  'INSTALLMENTS',
+  'HEALTH_PLANS',
+  'CASH_ONLY',
+  'FREE_PARKING',
+  'PAID_PARKING',
+  'STREET_PARKING',
+  'VALET_PARKING',
 ]
 
-/** Todos os códigos de comodidade (validação do formulário). */
-export const AMENITY_CODES: ReadonlyArray<Amenity> = AMENITY_GROUPS.flatMap((g) => g.items.map((i) => i.code))
+/** O tipo de negócio, como aparece na dica do formulário. */
+export const FAMILY_LABELS: Record<AmenityFamily, string> = {
+  FOOD: 'comida',
+  RETAIL: 'loja',
+  BEAUTY: 'beleza',
+  HEALTH: 'saúde',
+  FITNESS: 'academia',
+  PET: 'pet',
+  AUTO: 'automotivo',
+  OFFICE: 'escritório',
+  HOME_SERVICES: 'serviços em casa',
+  OTHER: 'outros negócios',
+}
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
