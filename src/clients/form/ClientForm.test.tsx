@@ -69,14 +69,14 @@ const COUNTRIES: Country[] = [
   },
 ]
 
-function renderForm(onSubmit: (payload: ClientPayload) => Promise<unknown>) {
+function renderForm(onSubmit: (payload: ClientPayload) => Promise<unknown>, defaultValues = emptyClientForm()) {
   return renderRoutes(
     [
       {
         path: '/',
         element: (
           <ClientForm
-            defaultValues={emptyClientForm()}
+            defaultValues={defaultValues}
             countries={COUNTRIES}
             onSubmit={onSubmit}
             submitLabel="Cadastrar cliente"
@@ -151,7 +151,7 @@ describe('ClientForm', () => {
     renderForm(onSubmit)
 
     await fillRequired(user)
-    await user.click(screen.getByRole('button', { name: 'Colar lista (cardápio)' }))
+    await user.click(screen.getByRole('button', { name: 'Colar lista (serviços ou cardápio)' }))
     await user.type(
       screen.getByLabelText('Cole a lista (uma linha por item)'),
       'Brigadeiro - R$ 4,00{Enter}Bolo de cenoura: 9,90{Enter}Café expresso',
@@ -163,9 +163,58 @@ describe('ClientForm', () => {
     await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect((onSubmit.mock.calls[0][0] as ClientPayload).services).toEqual([
-      { name: 'Brigadeiro', price: 'R$ 4,00', description: null },
-      { name: 'Bolo de cenoura', price: '9,90', description: null },
-      { name: 'Café expresso', price: null, description: null },
+      { name: 'Brigadeiro', price: 'R$ 4,00', description: null, includes: [] },
+      { name: 'Bolo de cenoura', price: '9,90', description: null, includes: [] },
+      { name: 'Café expresso', price: null, description: null, includes: [] },
+    ])
+  })
+
+  it('composição: digitada item a item, um componente por linha', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit)
+
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: '+ Adicionar serviço ou produto' }))
+    await user.type(screen.getByLabelText('Nome *', { selector: '#service-0-name' }), 'X-Burger')
+    await user.click(screen.getByRole('button', { name: 'Adicionar o que inclui no serviço 1' }))
+    await user.type(screen.getByLabelText('O que inclui (um por linha)'), 'Pão brioche{Enter}{Enter} Cheddar ')
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).services).toEqual([
+      { name: 'X-Burger', price: null, description: null, includes: ['Pão brioche', 'Cheddar'] },
+    ])
+  })
+
+  it('colar por cima: mostra como vai ficar e troca a lista que saiu errada', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    // O caso real: 30 linhas viraram 30 serviços soltos, e a lista cheia não deixava colar outra.
+    const wrong = Array.from({ length: 30 }, (_, i) => ({ name: `Linha ${i}`, price: '', description: '', includes: '' }))
+    renderForm(onSubmit, { ...emptyClientForm(), services: wrong })
+
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Colar lista (serviços ou cardápio)' }))
+    expect(screen.getByLabelText(/Trocar a lista atual \(30 item\(ns\)\)/)).toBeChecked()
+    await user.click(screen.getByLabelText('Cole a lista (uma linha por item)'))
+    await user.paste('Nossos serviços\nGold\nPrice: Small Car €120 | SUV €150\nHighlights:\nExterior cleaning\nVacuum cleaning')
+
+    const preview = screen.getByRole('region', { name: 'Como vai ficar' })
+    expect(preview).toHaveTextContent('Gold — Small Car €120 | SUV €150 Inclui: Exterior cleaning, Vacuum cleaning')
+    expect(preview).toHaveTextContent('Títulos que não viram item: Nossos serviços.')
+    await user.click(screen.getByRole('button', { name: 'Trocar a lista' }))
+
+    expect(screen.getByLabelText('O que inclui (um por linha)')).toHaveValue('Exterior cleaning\nVacuum cleaning')
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).services).toEqual([
+      {
+        name: 'Gold',
+        price: 'Small Car €120 | SUV €150',
+        description: null,
+        includes: ['Exterior cleaning', 'Vacuum cleaning'],
+      },
     ])
   })
 

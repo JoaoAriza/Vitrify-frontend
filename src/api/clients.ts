@@ -26,7 +26,10 @@ export interface TimeRange {
 export interface ServiceItem {
   name: string
   description?: string | null
+  /** Mais de um preço vai separado por "|": a vitrine mostra um por linha. */
   price?: string | null
+  /** A composição: o que a lavagem faz, o que vem no hambúrguer. */
+  includes?: string[]
 }
 
 /** "O que dizem os clientes": digitado no cadastro (nunca das avaliações do Google). */
@@ -185,6 +188,8 @@ export interface Client {
   media: MediaItem[]
   /** Na ordem em que a vitrine mostra; vazio = a vitrine fica sem essa parte. */
   testimonials: Testimonial[]
+  /** Razão social, CNPJ/NIF/VAT, registro: no rodapé e no aviso de privacidade da vitrine. */
+  legalInfo: string | null
 }
 
 export interface ClientSummary {
@@ -238,6 +243,7 @@ export interface ClientPayload {
   galleryPhotosEnabled: boolean
   galleryVideosEnabled: boolean
   testimonials: Testimonial[]
+  legalInfo: string | null
 }
 
 export interface ClientListParams {

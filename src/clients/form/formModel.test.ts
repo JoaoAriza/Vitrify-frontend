@@ -48,6 +48,7 @@ const CLIENT: Client = {
   galleryVideosEnabled: true,
   media: [],
   testimonials: [{ text: 'Melhor pão da cidade.\nSempre quentinho.', author: 'Maria S.', rating: 5 }],
+  legalInfo: null,
 }
 
 describe('formModel', () => {
@@ -86,7 +87,8 @@ describe('formModel', () => {
     expect(payload.timeZone).toBe('America/Manaus')
     expect(payload.openingHours?.MON).toEqual([{ open: '06:00', close: '12:00' }])
     expect(payload.openingHours?.SUN).toEqual([])
-    expect(payload.services).toEqual([{ name: 'Pão francês', description: null, price: 'R$ 0,90' }])
+    // Cadastro antigo, sem o campo: a composição volta vazia.
+    expect(payload.services).toEqual([{ name: 'Pão francês', description: null, price: 'R$ 0,90', includes: [] }])
     // As caixas de mídia vão e voltam como estão.
     expect(payload).toMatchObject({ heroMediaEnabled: true, galleryPhotosEnabled: false, galleryVideosEnabled: true })
     // Depoimentos: a quebra de linha do texto fica.
@@ -134,6 +136,30 @@ describe('formModel', () => {
     expect(clientFormSchema.safeParse({ ...base, testimonials: seven.slice(0, 6) }).success).toBe(true)
   })
 
+  it('composição: lista ↔ uma linha por componente, com os limites do backend', () => {
+    const values = clientToForm({ ...CLIENT, services: [{ name: 'Gold', includes: ['Lavagem', 'Aspiração'] }] })
+    expect(values.services[0].includes).toBe('Lavagem\nAspiração')
+
+    const edited = { ...values, services: [{ ...values.services[0], includes: ' Lavagem \n\n  \nCera' }] }
+    expect(formToPayload(edited).services[0].includes).toEqual(['Lavagem', 'Cera'])
+
+    const messages = (includes: string) =>
+      clientFormSchema
+        .safeParse({ ...values, services: [{ ...values.services[0], includes }] })
+        .error?.issues.map((i) => i.message)
+    expect(messages(Array(31).fill('item').join('\n'))).toEqual(['No máximo 30 linhas.'])
+    expect(messages('x'.repeat(121))).toEqual(['No máximo 120 caracteres por linha.'])
+    expect(messages(Array(30).fill('item').join('\n\n'))).toBeUndefined()
+  })
+
+  it('dados legais: opcionais, sem espaços nas pontas', () => {
+    expect(formToPayload(emptyClientForm()).legalInfo).toBeNull()
+    expect(clientToForm({ ...CLIENT, legalInfo: 'Padaria Lda · NIF 501234567' }).legalInfo).toBe(
+      'Padaria Lda · NIF 501234567',
+    )
+    expect(formToPayload({ ...clientToForm(CLIENT), legalInfo: '  NIF 501234567 ' }).legalInfo).toBe('NIF 501234567')
+  })
+
   it('cadastro novo: mídia da vitrine começa desligada', () => {
     expect(formToPayload(emptyClientForm())).toMatchObject({
       heroMediaEnabled: false,
@@ -159,6 +185,8 @@ describe('formModel', () => {
     ['phone', 'phone'],
     ['theme.primary', 'theme.primary'],
     ['services[2].name', 'services.2.name'],
+    ['services[2].includes[4]', 'services.2.includes'],
+    ['legalInfo', 'legalInfo'],
     ['testimonials[1].text', 'testimonials.1.text'],
     ['openingHours[SUN][0].close', 'hours.6.ranges.0.close'],
     ['whatsappEnabled', null],

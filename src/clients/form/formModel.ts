@@ -17,6 +17,7 @@ import {
   WEEKDAYS,
 } from '../constants'
 import { HEX_COLOR } from '../contrast'
+import { INCLUDES_LINE_MAX, INCLUDES_MAX, SERVICE_NAME_MAX, SERVICE_PRICE_MAX } from './menuList'
 
 /**
  * Valores do formulário. Tudo string (é o que o input devolve); "" nos campos opcionais.
@@ -37,7 +38,8 @@ export interface ClientFormValues {
   facebook: string
   tagline: string
   about: string
-  services: Array<{ name: string; description: string; price: string }>
+  /** includes: a composição, uma linha por componente. */
+  services: Array<{ name: string; description: string; price: string; includes: string }>
   hoursEnabled: boolean
   hours: Array<{ day: Weekday; closed: boolean; ranges: TimeRange[] }>
   locale: string
@@ -57,6 +59,15 @@ export interface ClientFormValues {
   galleryPhotosEnabled: boolean
   galleryVideosEnabled: boolean
   testimonials: Array<{ text: string; author: string; rating: number }>
+  legalInfo: string
+}
+
+/** O textarea da composição → a lista, sem linhas vazias. */
+export function includesToList(includes: string): string[] {
+  return includes
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
 }
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -85,9 +96,16 @@ export const clientFormSchema = z.object({
   services: z
     .array(
       z.object({
-        name: z.string().trim().min(1, 'Informe o nome.').max(120),
+        name: z.string().trim().min(1, 'Informe o nome.').max(SERVICE_NAME_MAX),
         description: z.string().max(500),
-        price: z.string().max(40),
+        price: z.string().max(SERVICE_PRICE_MAX, `No máximo ${SERVICE_PRICE_MAX} caracteres.`),
+        includes: z
+          .string()
+          .refine((v) => includesToList(v).length <= INCLUDES_MAX, `No máximo ${INCLUDES_MAX} linhas.`)
+          .refine(
+            (v) => includesToList(v).every((line) => line.length <= INCLUDES_LINE_MAX),
+            `No máximo ${INCLUDES_LINE_MAX} caracteres por linha.`,
+          ),
       }),
     )
     .max(30, 'No máximo 30 itens.'),
@@ -132,6 +150,7 @@ export const clientFormSchema = z.object({
       }),
     )
     .max(TESTIMONIALS_MAX, `No máximo ${TESTIMONIALS_MAX} depoimentos.`),
+  legalInfo: z.string().max(300, 'No máximo 300 caracteres.'),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -170,6 +189,7 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     galleryPhotosEnabled: false,
     galleryVideosEnabled: false,
     testimonials: [],
+    legalInfo: '',
   }
 }
 
@@ -195,6 +215,7 @@ export function clientToForm(client: Client): ClientFormValues {
       name: s.name,
       description: s.description ?? '',
       price: s.price ?? '',
+      includes: (s.includes ?? []).join('\n'),
     })),
     hoursEnabled: hours != null,
     hours: WEEKDAYS.map(({ code }) => {
@@ -223,6 +244,7 @@ export function clientToForm(client: Client): ClientFormValues {
     galleryPhotosEnabled: client.galleryPhotosEnabled ?? false,
     galleryVideosEnabled: client.galleryVideosEnabled ?? false,
     testimonials: (client.testimonials ?? []).map((t) => ({ text: t.text, author: t.author, rating: t.rating })),
+    legalInfo: client.legalInfo ?? '',
   }
 }
 
@@ -248,6 +270,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
       name: s.name.trim(),
       description: orNull(s.description),
       price: orNull(s.price),
+      includes: includesToList(s.includes),
     })),
     openingHours: values.hoursEnabled
       ? Object.fromEntries(values.hours.map((h) => [h.day, h.closed ? [] : h.ranges]))
@@ -269,6 +292,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     galleryPhotosEnabled: values.galleryPhotosEnabled,
     galleryVideosEnabled: values.galleryVideosEnabled,
     testimonials: values.testimonials.map((t) => ({ text: t.text.trim(), author: t.author.trim(), rating: t.rating })),
+    legalInfo: orNull(values.legalInfo),
   }
 }
 
@@ -294,11 +318,13 @@ const TOP_LEVEL_FIELDS = new Set<string>([
   'notes',
   'amenities',
   'testimonials',
+  'legalInfo',
 ])
 
 /**
  * Chave de erro do backend → caminho do react-hook-form.
  * "services[0].name" → "services.0.name"; "openingHours[MON][0].close" → "hours.0.ranges.0.close".
+ * "services[0].includes[2]" → "services.0.includes": a composição é um campo só.
  * null = não é um campo do formulário (vira erro geral).
  */
 export function serverErrorPath(key: string, values: ClientFormValues): string | null {
@@ -307,6 +333,6 @@ export function serverErrorPath(key: string, values: ClientFormValues): string |
     const index = values.hours.findIndex((h) => h.day === hours[1])
     return index >= 0 ? `hours.${index}.ranges.${hours[2]}.${hours[3]}` : null
   }
-  const path = key.replace(/\[(\d+)]/g, '.$1')
+  const path = key.replace(/(\.includes)\[\d+]$/, '$1').replace(/\[(\d+)]/g, '.$1')
   return TOP_LEVEL_FIELDS.has(path.split('.')[0]) ? path : null
 }
