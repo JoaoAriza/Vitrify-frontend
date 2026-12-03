@@ -47,6 +47,7 @@ const SEARCH: Search = {
   cellsDone: 0,
   cellsSplit: 0,
   outsideCity: 0,
+  outsideCities: [],
 }
 
 function result(overrides: Partial<SearchResult>): SearchResult {
@@ -141,6 +142,24 @@ describe('SearchResultsPage', () => {
     renderPage()
 
     expect(await screen.findByText(/1 resultado\(s\) de outra cidade ficaram de fora/)).toBeInTheDocument()
+    expect(screen.queryByText(/Nada em/)).not.toBeInTheDocument()
+  })
+
+  it('lista vazia porque o Google escreve a cidade de outro jeito: diz o nome certo', async () => {
+    vi.mocked(getSearch).mockResolvedValue({
+      ...SEARCH,
+      city: 'Turim',
+      resultsCount: 0,
+      outsideCity: 60,
+      outsideCities: [
+        { name: 'Torino', count: 57 },
+        { name: 'Moncalieri', count: 3 },
+      ],
+    })
+    renderPage()
+
+    expect(await screen.findByText(/60 resultado\(s\).*: Torino \(57\), Moncalieri \(3\)\./)).toBeInTheDocument()
+    expect(screen.getByText(/Nada em “Turim”.*busque de novo por “Torino”/)).toBeInTheDocument()
   })
 
   it('cidade inteira mostra o andamento da grade e o teto', async () => {

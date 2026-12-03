@@ -150,8 +150,18 @@ export function SearchResultsPage() {
         </p>
         {data.outsideCity > 0 && (
           <p className={forms.hint}>
-            {data.outsideCity} resultado(s) de outra cidade ficaram de fora (o Google também acha o nome da cidade em
-            ruas e nomes de lugares). Se a lista veio vazia, confira a grafia da cidade.
+            {data.outsideCity} resultado(s) de outra cidade ficaram de fora
+            {data.outsideCities.length > 0 &&
+              `: ${data.outsideCities.map((c) => `${c.name} (${c.count})`).join(', ')}`}
+            . O Google também acha o nome da cidade em ruas e nomes de lugares.
+          </p>
+        )}
+        {data.status === 'DONE' && data.resultsCount === 0 && data.outsideCity > 0 && (
+          <p className={forms.warning}>
+            Nada em “{data.city}”.{' '}
+            {data.outsideCities.length > 0
+              ? `Se for a mesma cidade com outro nome, busque de novo por “${data.outsideCities[0].name}”.`
+              : 'Confira a grafia da cidade.'}
           </p>
         )}
         {data.mode === 'GRADE' && data.cellsPlanned > 0 && (

@@ -74,6 +74,8 @@ export interface Search {
   cellsSplit: number
   /** Quantos o Google devolveu de outra cidade (ficaram de fora da lista). */
   outsideCity: number
+  /** As cidades desses resultados, com quantos em cada uma (as 5 maiores). */
+  outsideCities: Array<{ name: string; count: number }>
 }
 
 /** O que já aconteceu com o negócio antes desta busca. */
