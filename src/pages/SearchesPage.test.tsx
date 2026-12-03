@@ -59,8 +59,9 @@ describe('SearchesPage', () => {
 
   beforeEach(() => {
     vi.mocked(fetchCountries).mockResolvedValue([
-      { code: 'BR', name: 'Brasil' },
-      { code: 'PT', name: 'Portugal' },
+      { code: 'BR', name: 'Brasil', defaultLocale: 'pt-BR' },
+      { code: 'PT', name: 'Portugal', defaultLocale: 'pt-PT' },
+      { code: 'GB', name: 'Reino Unido', defaultLocale: 'en' },
     ] as Awaited<ReturnType<typeof fetchCountries>>)
     vi.mocked(fetchPlaceTypes).mockResolvedValue([
       { label: 'Padaria', type: 'bakery' },
@@ -97,7 +98,7 @@ describe('SearchesPage', () => {
     renderPage()
 
     await screen.findByRole('option', { name: 'Padaria' })
-    await user.type(screen.getByLabelText('Estado / região'), 'PR')
+    await user.type(screen.getByLabelText('Estado / região (opcional)'), 'PR')
     await user.type(screen.getByLabelText('Cidade'), 'Maringá')
     await user.type(screen.getByLabelText('Bairro (opcional)'), 'Zona 7')
     await user.click(screen.getByLabelText(/Só sem site/))
@@ -118,6 +119,27 @@ describe('SearchesPage', () => {
     await vi.waitFor(() => expect(tab.location.href).toBe('/buscas/nova'))
   })
 
+  it('fora do Brasil: a região é opcional e o tipo digitado vai no idioma do país', async () => {
+    vi.mocked(createSearch).mockResolvedValue({ ...SEARCH, id: 'gb' })
+    open.mockReturnValue(null)
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(screen.getByText('Ex.: PR')).toBeInTheDocument()
+    await screen.findByRole('option', { name: 'Reino Unido' })
+    await user.selectOptions(screen.getByLabelText('País'), 'GB')
+    expect(screen.getByText('Pode ficar vazio: país e cidade bastam.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Cidade'), 'Birmingham')
+    await user.selectOptions(screen.getByLabelText('Tipo de estabelecimento'), 'Outro (digitar)')
+    expect(screen.getByText(/escreva em inglês/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Qual tipo?'), 'car detailing')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+
+    expect(createSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ countryCode: 'GB', region: null, city: 'Birmingham', categoryLabel: 'car detailing' }),
+    )
+  })
+
   it('cidade inteira: primeiro estima (sem aba, sem busca), depois confirma com o teto', async () => {
     const tab = { closed: false, location: { href: '' }, close: vi.fn() }
     open.mockReturnValue(tab as unknown as Window)
@@ -130,7 +152,7 @@ describe('SearchesPage', () => {
     await user.type(screen.getByLabelText('Bairro (opcional)'), 'Zona 7')
     await user.click(screen.getByLabelText(/Cidade inteira/))
     expect(screen.getByLabelText('Bairro (opcional)')).toBeDisabled()
-    await user.type(screen.getByLabelText('Estado / região'), 'PR')
+    await user.type(screen.getByLabelText('Estado / região (opcional)'), 'PR')
     await user.type(screen.getByLabelText('Cidade'), 'Maringá')
     await user.click(screen.getByRole('button', { name: 'Estimar requisições' }))
 

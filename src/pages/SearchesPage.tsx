@@ -14,6 +14,7 @@ import {
   type SearchInput,
   type SearchMode,
 } from '../api/searches'
+import { LOCALE_LABELS } from '../clients/constants'
 import { formatDateTime } from '../contact/format'
 import { MapsUsageSummary } from '../search/MapsUsageSummary'
 import { SEARCH_STATUS_LABELS } from '../search/labels'
@@ -25,6 +26,8 @@ const FREE_TEXT = '__livre__'
 const TEXT_SEARCH_USD = 0.035
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const KM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+/** Onde o endereço usa a sigla do estado (os mesmos países do CityMatch no backend). */
+const REGION_CODE: Record<string, string> = { BR: 'PR', US: 'TX', CA: 'ON', AU: 'NSW' }
 
 interface FormState {
   mode: SearchMode
@@ -85,6 +88,9 @@ export function SearchesPage() {
   const searches = useQuery({ queryKey: ['searches'], queryFn: listSearches })
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: fetchMapsUsage })
 
+  const regionCode = REGION_CODE[form.countryCode]
+  const country = countries.data?.find((c) => c.code === form.countryCode)
+  const language = country?.defaultLocale?.startsWith('pt') ? undefined : LOCALE_LABELS[country?.defaultLocale ?? '']
   const grid = form.mode === 'GRADE'
   const current = grid && estimate?.key === placeKey(form) ? estimate.data : null
 
@@ -215,7 +221,14 @@ export function SearchesPage() {
             </select>
             {errors.countryCode && <span className={forms.error}>{errors.countryCode}</span>}
           </div>
-          <TextField id="region" label="Estado / região" value={form.region} onChange={(v) => set('region', v)} error={errors.region} hint="Ex.: PR" />
+          <TextField
+            id="region"
+            label="Estado / região (opcional)"
+            value={form.region}
+            onChange={(v) => set('region', v)}
+            error={errors.region}
+            hint={regionCode ? `Ex.: ${regionCode}` : 'Pode ficar vazio: país e cidade bastam.'}
+          />
           <TextField id="city" label="Cidade" value={form.city} onChange={(v) => set('city', v)} error={errors.city} />
           <TextField
             id="district"
@@ -247,7 +260,11 @@ export function SearchesPage() {
               value={form.freeLabel}
               onChange={(v) => set('freeLabel', v)}
               error={errors.categoryLabel}
-              hint="Busca por texto, sem filtro de tipo do Google."
+              hint={
+                language
+                  ? `Busca por texto: escreva em ${language.toLowerCase()}, como os negócios de lá se apresentam.`
+                  : 'Busca por texto, sem filtro de tipo do Google.'
+              }
             />
           )}
         </div>
