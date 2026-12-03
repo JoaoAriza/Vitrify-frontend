@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { fetchContactPreview } from '../api/contacts'
 import { toProblem } from '../api/problem'
 import { PENDING_VIDEOS_KEY } from '../api/videos'
@@ -61,6 +62,11 @@ export function VideoPanel({ clientId, businessName, onSent }: VideoPanelProps) 
             <li key={b}>{b}</li>
           ))}
         </ul>
+      )}
+      {!p.showcase && (
+        <p className={forms.hint}>
+          <Link to={`/clientes/${clientId}/vitrines`}>Escolher a vitrine do vídeo</Link>
+        </p>
       )}
       {p.message && <p className={styles.messageText}>{p.message}</p>}
       <FollowUpPreview text={p.followUp} after="vídeo" />

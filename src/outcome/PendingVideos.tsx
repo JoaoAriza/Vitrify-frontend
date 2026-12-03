@@ -9,9 +9,8 @@ import forms from '../styles/forms.module.css'
 import styles from './Outcome.module.css'
 
 function blocker(video: PendingVideo): string | null {
-  if (video.ready) return null
+  if (video.ready || video.videoStatus === null) return null
   if (video.videoStatus === 'ERRO') return `Vídeo com erro${video.videoError ? `: ${video.videoError}` : ''}`
-  if (video.videoStatus === null) return 'Sem vídeo: gere as vitrines'
   return 'Vídeo ainda sendo gerado'
 }
 
@@ -24,7 +23,8 @@ export function PendingVideos() {
     queryKey: PENDING_VIDEOS_KEY,
     queryFn: fetchPendingVideos,
     // Algum vídeo ainda gerando: atualiza sozinho.
-    refetchInterval: (query) => (query.state.data?.some((v) => !v.ready && v.videoStatus !== 'ERRO') ? 15_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.some((v) => v.videoStatus === 'PENDENTE' || v.videoStatus === 'GERANDO') ? 15_000 : false,
   })
 
   const refresh = () => {
@@ -74,6 +74,11 @@ export function PendingVideos() {
                 <Link to={`/clientes/${video.clientId}/historico`}>{video.businessName}</Link>
                 <span className={forms.hint}>{video.city}</span>
                 {reason && <span className={forms.hint}>· {reason}</span>}
+                {video.videoStatus === null && (
+                  <span className={forms.hint}>
+                    · Sem vídeo: <Link to={`/clientes/${video.clientId}/vitrines`}>escolher a vitrine</Link>
+                  </span>
+                )}
                 <button
                   type="button"
                   className={forms.buttonSecondary}

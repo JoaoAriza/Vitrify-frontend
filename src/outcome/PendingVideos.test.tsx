@@ -53,6 +53,18 @@ describe('PendingVideos', () => {
     expect(within(row).getByRole('button', { name: 'Enviar vídeo' })).toBeDisabled()
   })
 
+  it('sem vídeo: leva para escolher a vitrine', async () => {
+    vi.mocked(fetchPendingVideos).mockResolvedValue([{ ...READY, showcaseId: null, videoStatus: null, ready: false }])
+    renderList()
+
+    const row = (await screen.findByText('Padaria da Vila')).closest('li')!
+    expect(within(row).getByRole('link', { name: 'escolher a vitrine' })).toHaveAttribute(
+      'href',
+      '/clientes/c1/vitrines',
+    )
+    expect(within(row).getByRole('button', { name: 'Enviar vídeo' })).toBeDisabled()
+  })
+
   it('enviar: abre a aba no clique, baixa o envio.mp4 e leva a aba para a conversa', async () => {
     const tab = { closed: false, opener: {}, location: { href: '' }, close: vi.fn() }
     vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
