@@ -42,6 +42,10 @@ export const TEMPLATES: ReadonlyArray<{ code: TemplateCode; label: string; hint:
   { code: 'minimal', label: 'Minimal', hint: 'Página única, tipografia grande — o melhor sem foto' },
 ]
 
+export function templateLabel(code: TemplateCode): string {
+  return TEMPLATES.find((t) => t.code === code)?.label ?? code
+}
+
 export const WEEKDAYS: ReadonlyArray<{ code: Weekday; label: string; short: string }> = [
   { code: 'MON', label: 'Segunda', short: 'Seg' },
   { code: 'TUE', label: 'Terça', short: 'Ter' },

@@ -112,7 +112,11 @@ export function ThemeEditor() {
             ))}
           </select>
         </Field>
-        <Field name="preferredTemplate" label="Modelo preferido" hint="O vídeo é gerado só deste modelo.">
+        <Field
+          name="preferredTemplate"
+          label="Modelo preferido"
+          hint="É a vitrine sugerida no primeiro contato. Qual delas vira vídeo você escolhe na aba Vitrines."
+        >
           <select id="preferredTemplate" className={forms.input} {...register('preferredTemplate')}>
             <option value="">Sem preferência</option>
             {TEMPLATES.map((t) => (

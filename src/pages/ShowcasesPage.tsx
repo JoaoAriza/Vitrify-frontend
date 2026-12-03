@@ -5,7 +5,7 @@ import { getClient } from '../api/clients'
 import { toProblem } from '../api/problem'
 import { generateShowcases, listShowcases, type Showcase } from '../api/showcases'
 import { ClientHeader } from '../clients/ClientHeader'
-import { TEMPLATES } from '../clients/constants'
+import { TEMPLATES, templateLabel } from '../clients/constants'
 import { ScaledFrame } from '../showcases/ScaledFrame'
 import { VideoPanel } from '../showcases/VideoPanel'
 import forms from '../styles/forms.module.css'
@@ -37,9 +37,14 @@ export function ShowcasesPage() {
   const showcases = useQuery({
     queryKey: ['showcases', id],
     queryFn: () => listShowcases(id),
-    // Vídeo na fila ou gerando (leva minutos): atualiza sozinho até terminar.
+    // Vídeo na fila ou gerando (leva minutos): atualiza sozinho até terminar. Só a versão mais nova
+    // (a primeira da lista): nas antigas, o que ficou na fila não é mais gerado.
     refetchInterval: (query) =>
-      query.state.data?.some((s) => s.videoStatus === 'PENDENTE' || s.videoStatus === 'GERANDO') ? 5000 : false,
+      query.state.data?.some(
+        (s, _, all) => s.version === all[0].version && (s.videoStatus === 'PENDENTE' || s.videoStatus === 'GERANDO'),
+      )
+        ? 5000
+        : false,
   })
 
   const generation = useMutation({
@@ -71,7 +76,9 @@ export function ShowcasesPage() {
   const all = showcases.data ?? []
   const versions = [...new Set(all.map((s) => s.version))]
   const version = selectedVersion ?? versions[0]
+  const isLatest = version === versions[0]
   const current = all.filter((s) => s.version === version)
+  const withVideo = current.find((s) => s.videoStatus)
 
   return (
     <section>
@@ -151,15 +158,28 @@ export function ShowcasesPage() {
         <div className={styles.empty}>
           <p>
             Nenhuma vitrine ainda. “Gerar vitrines” cria os 3 modelos (clássico, moderno e minimal) com os dados, o
-            tema e a foto do cadastro, mais os PNGs para mandar no WhatsApp.
+            tema e a foto do cadastro, mais os PNGs para mandar no WhatsApp. Depois você escolhe qual deles vira
+            vídeo.
           </p>
         </div>
+      )}
+
+      {current.length > 0 && isLatest && !withVideo && (
+        <p className={styles.choose}>
+          Compare os 3 modelos e clique em <strong>Gerar vídeo</strong> no que você escolher: o vídeo é feito só dele.
+        </p>
       )}
 
       {current.length > 0 && (
         <div className={styles.grid}>
           {current.map((showcase) => (
-            <ShowcaseCard key={showcase.id} showcase={showcase} device={device} isLatest={version === versions[0]} />
+            <ShowcaseCard
+              key={showcase.id}
+              showcase={showcase}
+              device={device}
+              isLatest={isLatest}
+              otherWithVideo={withVideo === showcase ? undefined : withVideo}
+            />
           ))}
         </div>
       )}
@@ -167,33 +187,41 @@ export function ShowcasesPage() {
   )
 }
 
-function ShowcaseCard({ showcase, device, isLatest }: { showcase: Showcase; device: Device; isLatest: boolean }) {
-  const template = TEMPLATES.find((t) => t.code === showcase.templateCode)
+interface ShowcaseCardProps {
+  showcase: Showcase
+  device: Device
+  isLatest: boolean
+  otherWithVideo?: Showcase
+}
+
+function ShowcaseCard({ showcase, device, isLatest, otherWithVideo }: ShowcaseCardProps) {
+  const hint = TEMPLATES.find((t) => t.code === showcase.templateCode)?.hint
+  const label = templateLabel(showcase.templateCode)
   const size = DEVICES[device]
   const pngUrl = device === 'desktop' ? showcase.pngDesktopUrl : showcase.pngMobileUrl
 
   return (
     <article className={styles.card}>
       <header className={styles.cardHeader}>
-        <h2 className={styles.cardTitle}>{template?.label ?? showcase.templateCode}</h2>
+        <h2 className={styles.cardTitle}>{label}</h2>
         {showcase.videoStatus && (
-          <span className={styles.badge} title="O vídeo é gerado só do modelo preferido">
+          <span className={styles.badge} title="O modelo que você escolheu para o vídeo">
             {VIDEO_LABELS[showcase.videoStatus]}
           </span>
         )}
       </header>
-      <p className={styles.cardHint}>{template?.hint}</p>
+      <p className={styles.cardHint}>{hint}</p>
 
       <a
         className={styles.previewLink}
         href={showcase.previewUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Abrir a vitrine ${template?.label ?? ''} em nova aba`}
+        aria-label={`Abrir a vitrine ${label} em nova aba`}
       >
         <ScaledFrame
           src={showcase.previewUrl}
-          title={`Prévia ${template?.label ?? ''} (${size.label})`}
+          title={`Prévia ${label} (${size.label})`}
           width={size.width}
           height={size.height}
         />
@@ -211,7 +239,7 @@ function ShowcaseCard({ showcase, device, isLatest }: { showcase: Showcase; devi
         </a>
       </div>
       {!showcase.pngReady && <span className={forms.hint}>A imagem é gerada ao abrir o PNG.</span>}
-      {showcase.videoStatus && <VideoPanel showcase={showcase} isLatest={isLatest} />}
+      <VideoPanel showcase={showcase} isLatest={isLatest} other={otherWithVideo} />
     </article>
   )
 }

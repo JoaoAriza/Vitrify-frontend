@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
-import { regenerateVideo, type Showcase } from '../api/showcases'
+import { requestVideo, type Showcase } from '../api/showcases'
+import { templateLabel } from '../clients/constants'
 import forms from '../styles/forms.module.css'
 import styles from './VideoPanel.module.css'
 
@@ -8,6 +9,8 @@ interface VideoPanelProps {
   showcase: Showcase
   /** O vídeo só é gerado na versão mais recente; nas antigas, fica parado. */
   isLatest: boolean
+  /** O outro modelo desta versão que está com o vídeo: escolher este tira o vídeo dele. */
+  other?: Showcase
 }
 
 function seconds(ms: number | null) {
@@ -15,25 +18,79 @@ function seconds(ms: number | null) {
 }
 
 /**
- * Vídeo de rolagem do modelo preferido (HANDOFF §4.4.1). Gerar não é enviar: o vídeo só vai
- * para o cliente depois que ele aceitar a amostra (regra 10).
+ * Vídeo de rolagem da vitrine que o dono escolher, uma por versão (HANDOFF §4.4.1). Gerar não é
+ * enviar: o vídeo só vai para o cliente depois que ele aceitar a amostra (regra 10).
  */
-export function VideoPanel({ showcase, isLatest }: VideoPanelProps) {
+export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
   const queryClient = useQueryClient()
-  const retry = useMutation({
-    mutationFn: () => regenerateVideo(showcase.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['showcases', showcase.clientId] }),
+  const label = templateLabel(showcase.templateCode)
+  const request = useMutation({
+    mutationFn: () => requestVideo(showcase.id),
+    // Também se falhar: pode ser que outro modelo já esteja sendo gerado (outra aba).
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['showcases', showcase.clientId] })
+      queryClient.invalidateQueries({ queryKey: ['contact-preview', showcase.clientId] })
+    },
   })
 
-  const retryButton = (label: string) => (
-    <button type="button" className={forms.linkButton} onClick={() => retry.mutate()} disabled={retry.isPending}>
-      {retry.isPending ? 'Enviando para a fila…' : label}
+  if (!showcase.videoStatus && !isLatest) return null
+
+  const swap = () => {
+    const otherLabel = other ? templateLabel(other.templateCode) : ''
+    if (
+      other?.videoStatus !== 'PRONTO' ||
+      window.confirm(
+        `Trocar o vídeo para o modelo ${label}? O vídeo do ${otherLabel} é apagado e o novo leva alguns minutos.`,
+      )
+    ) {
+      request.mutate()
+    }
+  }
+
+  const retryButton = (text: string) => (
+    <button type="button" className={forms.linkButton} onClick={() => request.mutate()} disabled={request.isPending}>
+      {request.isPending ? 'Enviando para a fila…' : text}
     </button>
   )
 
   return (
-    <section className={styles.panel} aria-label="Vídeo da vitrine">
+    <section className={styles.panel} aria-label={`Vídeo da vitrine ${label}`}>
       <h3 className={styles.title}>Vídeo</h3>
+
+      {!showcase.videoStatus && !other && (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={forms.buttonSecondary}
+            aria-label={`Gerar vídeo do modelo ${label}`}
+            onClick={() => request.mutate()}
+            disabled={request.isPending}
+          >
+            {request.isPending ? 'Enviando para a fila…' : 'Gerar vídeo'}
+          </button>
+        </div>
+      )}
+
+      {!showcase.videoStatus && other?.videoStatus === 'GERANDO' && (
+        <p className={forms.hint}>
+          O vídeo do {templateLabel(other.templateCode)} está sendo gerado. Para trocar, espere terminar.
+        </p>
+      )}
+
+      {!showcase.videoStatus && other && other.videoStatus !== 'GERANDO' && (
+        <div className={styles.actions}>
+          <span className={forms.hint}>O vídeo está no {templateLabel(other.templateCode)}.</span>
+          <button
+            type="button"
+            className={forms.linkButton}
+            aria-label={`Trocar para este: vídeo do modelo ${label}`}
+            onClick={swap}
+            disabled={request.isPending}
+          >
+            {request.isPending ? 'Enviando para a fila…' : 'Trocar para este'}
+          </button>
+        </div>
+      )}
 
       {showcase.videoStatus === 'PENDENTE' && (
         <p className={forms.hint} role="status">
@@ -76,15 +133,15 @@ export function VideoPanel({ showcase, isLatest }: VideoPanelProps) {
               </a>
             )}
             <span className={forms.hint}>{seconds(showcase.videoDurationMs)} · até 15 MB</span>
-            {isLatest && retryButton('Regerar')}
+            {isLatest && retryButton('Gerar de novo')}
           </div>
           <p className={forms.hint}>Só envie ao cliente depois que ele aceitar a amostra.</p>
         </>
       )}
 
-      {retry.isError && (
+      {request.isError && (
         <p className={forms.error} role="alert">
-          {toProblem(retry.error).detail}
+          {toProblem(request.error).detail}
         </p>
       )}
     </section>

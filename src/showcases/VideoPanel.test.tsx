@@ -2,10 +2,11 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VideoPanel } from './VideoPanel'
-import { regenerateVideo, type Showcase } from '../api/showcases'
+import { requestVideo, type Showcase } from '../api/showcases'
+import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
-vi.mock('../api/showcases', () => ({ regenerateVideo: vi.fn() }))
+vi.mock('../api/showcases', () => ({ requestVideo: vi.fn() }))
 
 const BASE: Showcase = {
   id: 's1',
@@ -29,13 +30,18 @@ const BASE: Showcase = {
   createdAt: '2026-11-28T10:00:00Z',
 }
 
-function renderPanel(showcase: Partial<Showcase>, isLatest = true) {
-  return renderRoutes([{ path: '/', element: <VideoPanel showcase={{ ...BASE, ...showcase }} isLatest={isLatest} /> }], '/')
+function renderPanel(showcase: Partial<Showcase>, isLatest = true, other?: Partial<Showcase>) {
+  const props = {
+    showcase: { ...BASE, ...showcase },
+    isLatest,
+    other: other && { ...BASE, id: 's2', templateCode: 'classico' as const, ...other },
+  }
+  return renderRoutes([{ path: '/', element: <VideoPanel {...props} /> }], '/')
 }
 
 describe('VideoPanel', () => {
   beforeEach(() => {
-    vi.mocked(regenerateVideo).mockReset().mockResolvedValue({ ...BASE, videoStatus: 'PENDENTE' })
+    vi.mocked(requestVideo).mockReset().mockResolvedValue({ ...BASE, videoStatus: 'PENDENTE' })
   })
 
   it('pronto: player com pôster, download do envio e o lembrete do aceite', () => {
@@ -66,7 +72,7 @@ describe('VideoPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('FFmpeg falhou')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
-    expect(regenerateVideo).toHaveBeenCalledWith('s1')
+    expect(requestVideo).toHaveBeenCalledWith('s1')
   })
 
   it('gerando: avisa que leva minutos', () => {
@@ -79,5 +85,64 @@ describe('VideoPanel', () => {
     renderPanel({ videoStatus: 'ERRO', videoError: 'x' }, false)
 
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+  })
+
+  it('sem vídeo na versão: "Gerar vídeo" põe este modelo na fila', async () => {
+    renderPanel({ videoStatus: null })
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Gerar vídeo do modelo Minimal' }))
+
+    expect(requestVideo).toHaveBeenCalledWith('s1')
+  })
+
+  it('outro modelo com o vídeo pronto: trocar avisa que ele é apagado', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    renderPanel({ videoStatus: null }, true, { videoStatus: 'PRONTO' })
+
+    expect(screen.getByText('O vídeo está no Clássico.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Trocar para este/ }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('O vídeo do Clássico é apagado'))
+    expect(requestVideo).not.toHaveBeenCalled()
+
+    confirm.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: /Trocar para este/ }))
+    expect(requestVideo).toHaveBeenCalledWith('s1')
+    confirm.mockRestore()
+  })
+
+  it('outro modelo ainda na fila: troca sem perguntar, não há o que perder', async () => {
+    const confirm = vi.spyOn(window, 'confirm')
+    renderPanel({ videoStatus: null }, true, { videoStatus: 'PENDENTE' })
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Trocar para este/ }))
+
+    expect(confirm).not.toHaveBeenCalled()
+    expect(requestVideo).toHaveBeenCalledWith('s1')
+    confirm.mockRestore()
+  })
+
+  it('outro modelo sendo gerado: diz para esperar, sem botão', () => {
+    renderPanel({ videoStatus: null }, true, { videoStatus: 'GERANDO' })
+
+    expect(screen.getByText(/O vídeo do Clássico está sendo gerado/)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('versão antiga sem vídeo: não mostra nada', () => {
+    renderPanel({ videoStatus: null }, false)
+
+    expect(screen.queryByText('Vídeo')).not.toBeInTheDocument()
+  })
+
+  it('recusado pelo backend: mostra o motivo', async () => {
+    vi.mocked(requestVideo).mockRejectedValue(
+      httpError(409, { detail: 'O vídeo de outro modelo está sendo gerado agora. Espere terminar para trocar.' }),
+    )
+    renderPanel({ videoStatus: null })
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Gerar vídeo/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Espere terminar para trocar')
   })
 })

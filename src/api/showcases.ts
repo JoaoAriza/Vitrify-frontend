@@ -16,7 +16,7 @@ export interface Showcase {
   zipUrl: string
   pngReady: boolean
   zipReady: boolean
-  /** Nulo nos modelos sem vídeo — só o modelo preferido tem. */
+  /** Nulo sem vídeo: uma vitrine por versão tem, a que o dono escolher. */
   videoStatus: VideoStatus | null
   videoAttempts: number
   videoError: string | null
@@ -41,9 +41,12 @@ export async function listShowcases(clientId: string): Promise<Showcase[]> {
   return data
 }
 
-/** Volta o vídeo para a fila (tentativas zeradas). */
-export async function regenerateVideo(showcaseId: string): Promise<Showcase> {
-  const { data } = await api.post<Showcase>(`/api/showcases/${showcaseId}/video/regenerate`)
+/**
+ * Esta é a vitrine do vídeo: entra na fila (tentativas zeradas). Se outro modelo da mesma versão
+ * estava com o vídeo, o backend tira dele e apaga os arquivos.
+ */
+export async function requestVideo(showcaseId: string): Promise<Showcase> {
+  const { data } = await api.post<Showcase>(`/api/showcases/${showcaseId}/video`)
   return data
 }
 

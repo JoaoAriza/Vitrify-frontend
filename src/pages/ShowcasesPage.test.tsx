@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ShowcasesPage } from './ShowcasesPage'
 import { getClient, type Client, type TemplateCode } from '../api/clients'
-import { generateShowcases, listShowcases, type Showcase } from '../api/showcases'
+import { generateShowcases, listShowcases, requestVideo, type Showcase } from '../api/showcases'
 import { renderRoutes } from '../test/renderRoutes'
 
 vi.mock('../api/clients', () => ({ getClient: vi.fn() }))
-vi.mock('../api/showcases', () => ({ listShowcases: vi.fn(), generateShowcases: vi.fn(), regenerateVideo: vi.fn() }))
+vi.mock('../api/showcases', () => ({ listShowcases: vi.fn(), generateShowcases: vi.fn(), requestVideo: vi.fn() }))
 
 const CLIENT = {
   id: 'c1',
@@ -41,7 +41,8 @@ function showcase(template: TemplateCode, version: number, video = false): Showc
   }
 }
 
-const version = (v: number) => [showcase('classico', v), showcase('moderno', v), showcase('minimal', v, true)]
+const version = (v: number, video?: TemplateCode) =>
+  (['classico', 'moderno', 'minimal'] as const).map((template) => showcase(template, v, template === video))
 
 function renderPage() {
   return renderRoutes([{ path: '/clientes/:id/vitrines', element: <ShowcasesPage /> }], '/clientes/c1/vitrines')
@@ -71,8 +72,40 @@ describe('ShowcasesPage', () => {
     // Sem allow-scripts: a prévia nunca executa script.
     expect(within(classico).getByTitle(/Prévia Clássico/)).toHaveAttribute('sandbox', 'allow-same-origin')
     expect(within(classico).getByRole('link', { name: 'ZIP' })).toHaveAttribute('href', '/api/showcases/classico-v1/zip')
-    expect(within(cards[2]).getByText('vídeo pendente')).toBeInTheDocument()
+    // Nenhum vídeo sozinho: cada modelo espera a escolha.
+    expect(screen.getByText(/o vídeo é feito só dele/)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Gerar vídeo do modelo/ })).toHaveLength(3)
+    expect(screen.queryByText('vídeo pendente')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gerar nova versão' })).toBeInTheDocument()
+  })
+
+  it('escolher um modelo põe o vídeo nele e os outros passam a oferecer a troca', async () => {
+    vi.mocked(listShowcases).mockResolvedValue(version(1))
+    vi.mocked(requestVideo).mockResolvedValue(showcase('moderno', 1, true))
+    renderPage()
+    const user = userEvent.setup()
+
+    const button = await screen.findByRole('button', { name: 'Gerar vídeo do modelo Moderno' })
+    vi.mocked(listShowcases).mockResolvedValue(version(1, 'moderno'))
+    await user.click(button)
+
+    expect(requestVideo).toHaveBeenCalledWith('moderno-v1')
+    expect(await screen.findByText('vídeo pendente')).toBeInTheDocument()
+    const [classico, moderno, minimal] = screen.getAllByRole('article')
+    expect(within(moderno).getByText('Na fila para gerar.')).toBeInTheDocument()
+    expect(within(classico).getByText('O vídeo está no Moderno.')).toBeInTheDocument()
+    expect(within(minimal).getByRole('button', { name: /Trocar para este/ })).toBeInTheDocument()
+    expect(screen.queryByText(/o vídeo é feito só dele/)).not.toBeInTheDocument()
+  })
+
+  it('versão antiga não oferece gerar vídeo', async () => {
+    vi.mocked(listShowcases).mockResolvedValue([...version(2), ...version(1)])
+    renderPage()
+
+    await userEvent.setup().selectOptions(await screen.findByRole('combobox'), '1')
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Gerar vídeo/ })).not.toBeInTheDocument())
+    expect(screen.queryByText(/o vídeo é feito só dele/)).not.toBeInTheDocument()
   })
 
   it('celular troca o tamanho da prévia e o link do PNG', async () => {
