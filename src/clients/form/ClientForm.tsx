@@ -118,6 +118,19 @@ export function ClientForm({
                 ))}
               </datalist>
             </Field>
+            <Field
+              name="legalInfo"
+              label="Dados legais da empresa (opcional)"
+              className={styles.wide}
+              hint="Razão social, CNPJ/NIF/VAT e registro. Aparecem no rodapé da vitrine e no aviso de privacidade; em vários países da Europa o site de uma empresa precisa ter isso."
+            >
+              <input
+                id="legalInfo"
+                className={forms.input}
+                placeholder="Padaria Exemplo Ltda · CNPJ 12.345.678/0001-90"
+                {...register('legalInfo')}
+              />
+            </Field>
           </div>
         </fieldset>
 
