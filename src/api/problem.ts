@@ -16,13 +16,20 @@ interface ProblemBody {
   errors?: Record<string, string>
 }
 
+/** Quem responde estes sem corpo é o proxy do Vite: o backend caiu ou ainda está subindo. */
+const BACKEND_DOWN = [502, 503, 504]
+
 export function toProblem(error: unknown): Problem {
   if (isAxiosError<ProblemBody>(error) && error.response) {
     const { status, data, headers } = error.response
     const retryAfter = Number(headers?.['retry-after'])
     return {
       status,
-      detail: data?.detail ?? `Erro inesperado (HTTP ${status}).`,
+      detail:
+        data?.detail ??
+        (BACKEND_DOWN.includes(status)
+          ? `O servidor não respondeu (HTTP ${status}). O backend está rodando?`
+          : `Erro inesperado (HTTP ${status}).`),
       errors: data?.errors ?? {},
       retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
     }
