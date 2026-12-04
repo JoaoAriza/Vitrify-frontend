@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { FormProvider, useForm, useWatch, type Path } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ClientPayload } from '../../api/clients'
+import type { Amenity, ClientPayload, ClientWebFindings } from '../../api/clients'
 import type { Country } from '../../api/reference'
 import { toProblem } from '../../api/problem'
 import {
@@ -20,6 +20,7 @@ import { PhoneSection } from './PhoneSection'
 import { ServicesEditor } from './ServicesEditor'
 import { TestimonialsEditor } from './TestimonialsEditor'
 import { ThemeEditor } from './ThemeEditor'
+import { WebFinder } from './WebFinder'
 import styles from './ClientForm.module.css'
 
 interface ClientFormProps {
@@ -37,6 +38,10 @@ interface ClientFormProps {
   notice?: string | null
   /** Nota do Google (cliente importado do Maps); null = não tem. */
   google?: GoogleRatingInfo | null
+  /** Consulta o Google de novo e devolve as comodidades (só em cliente importado do Maps). */
+  fetchAmenities?: () => Promise<Amenity[]>
+  /** Procura o site e as redes dele na web (só em cliente já cadastrado). */
+  findOnWeb?: () => Promise<ClientWebFindings>
 }
 
 const TIME_ZONES: string[] = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
@@ -51,6 +56,8 @@ export function ClientForm({
   footerExtra,
   notice,
   google = null,
+  fetchAmenities,
+  findOnWeb,
 }: ClientFormProps) {
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientFormSchema),
@@ -194,6 +201,7 @@ export function ClientForm({
               <input id="facebook" className={forms.input} placeholder="nome da página" {...register('facebook')} />
             </Field>
           </div>
+          {findOnWeb && <WebFinder find={findOnWeb} />}
         </fieldset>
 
         <fieldset className={styles.section}>
@@ -214,7 +222,7 @@ export function ClientForm({
 
         <fieldset className={styles.section}>
           <legend className={styles.sectionTitle}>Comodidades e nota do Google</legend>
-          <AmenitiesEditor google={google} />
+          <AmenitiesEditor google={google} fetchFromGoogle={fetchAmenities} />
         </fieldset>
 
         <fieldset className={styles.section}>

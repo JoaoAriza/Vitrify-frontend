@@ -1,4 +1,5 @@
 import { api } from './client'
+import type { WebLink } from './searches'
 
 export type ClientStatus =
   | 'NOVO'
@@ -282,6 +283,29 @@ export async function createClient(payload: ClientPayload): Promise<Client> {
 
 export async function updateClient(id: string, payload: ClientPayload): Promise<Client> {
   const { data } = await api.put<Client>(`/api/clients/${id}`, payload)
+  return data
+}
+
+/**
+ * "Buscar no Google" (1 consulta de detalhes): a nota já volta gravada no cliente; as comodidades
+ * não — entram no formulário para conferir e salvar.
+ */
+export async function fetchGoogleDetails(id: string): Promise<{ client: Client; amenities: Amenity[] }> {
+  const { data } = await api.post<{ client: Client; amenities: Amenity[] }>(`/api/clients/${id}/google-details`)
+  return data
+}
+
+/** O que a web disse do cliente; reused = da última verificação, sem gastar outra. */
+export interface ClientWebFindings {
+  website: WebLink | null
+  instagram: WebLink | null
+  facebook: WebLink | null
+  reused: boolean
+}
+
+/** "Buscar site e redes na web": só mostra; nada é gravado no cadastro. */
+export async function findClientOnWeb(id: string): Promise<ClientWebFindings> {
+  const { data } = await api.post<ClientWebFindings>(`/api/clients/${id}/web-check`)
   return data
 }
 

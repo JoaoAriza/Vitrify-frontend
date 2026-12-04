@@ -289,6 +289,197 @@ describe('ClientForm', () => {
     expect(payload.showGoogleRating).toBe(false)
   })
 
+  it('"Buscar no Google" marca o que veio a mais, não desmarca o que já estava e espera salvar', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const fetchAmenities = vi.fn().mockResolvedValue(['DELIVERY', 'NFC'])
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={{ ...emptyClientForm(), amenities: ['DELIVERY', 'CREDIT_CARD'] }}
+              countries={COUNTRIES}
+              onSubmit={onSubmit}
+              submitLabel="Salvar"
+              photo={<p>foto</p>}
+              fetchAmenities={fetchAmenities}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+    await fillRequired(user)
+    expect(await screen.findByLabelText('Pagamento por aproximação')).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Buscar no Google' }))
+
+    expect(await screen.findByText('1 comodidade marcada. Confira e salve o cadastro.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Pagamento por aproximação')).toBeChecked()
+    expect(screen.getByLabelText('Cartão de crédito')).toBeChecked()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).amenities).toEqual(['DELIVERY', 'CREDIT_CARD', 'NFC'])
+  })
+
+  it('"Buscar no Google" sem cota ou sem nada informado diz o motivo', async () => {
+    const fetchAmenities = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(httpError(409, { detail: 'Limite local de 900 consultas de detalhes atingido.' }))
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={emptyClientForm()}
+              countries={COUNTRIES}
+              onSubmit={vi.fn()}
+              submitLabel="Salvar"
+              photo={<p>foto</p>}
+              fetchAmenities={fetchAmenities}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Buscar no Google' }))
+    expect(await screen.findByText(/O Google não informa nenhuma comodidade/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Buscar no Google' }))
+    expect(await screen.findByText('Limite local de 900 consultas de detalhes atingido.')).toBeInTheDocument()
+  })
+
+  it('"Buscar site e redes na web" preenche o campo vazio com o certo e deixa o duvidoso para conferir', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const findOnWeb = vi.fn().mockResolvedValue({
+      website: { url: 'https://www.save-h2o.com', sure: true },
+      instagram: { url: 'https://www.instagram.com/saveh2o', sure: false },
+      facebook: { url: 'https://www.facebook.com/saveh2o', sure: true },
+      reused: false,
+    })
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={{ ...emptyClientForm(), facebook: 'https://www.facebook.com/outra' }}
+              countries={COUNTRIES}
+              onSubmit={onSubmit}
+              submitLabel="Salvar"
+              photo={<p>foto</p>}
+              findOnWeb={findOnWeb}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+    await fillRequired(user)
+
+    await user.click(screen.getByRole('button', { name: 'Buscar site e redes na web' }))
+
+    expect(await screen.findByRole('link', { name: 'save-h2o.com' })).toHaveAttribute('target', '_blank')
+    expect(screen.getByLabelText('Site atual')).toHaveValue('https://www.save-h2o.com')
+    expect(screen.getByLabelText('Instagram')).toHaveValue('')
+    expect(screen.getByLabelText('Facebook')).toHaveValue('https://www.facebook.com/outra') // não troca sozinho
+    expect(screen.getByText('pode ser de outro com o mesmo nome: confira')).toBeInTheDocument()
+    expect(screen.getByText('o campo já tem outro endereço')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Usar Instagram instagram.com/saveh2o' }))
+    expect(screen.getByLabelText('Instagram')).toHaveValue('https://www.instagram.com/saveh2o')
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      website: 'https://www.save-h2o.com',
+      instagram: 'https://www.instagram.com/saveh2o',
+      facebook: 'https://www.facebook.com/outra',
+    })
+  })
+
+  it('"Buscar site e redes na web" não pede para salvar o que já estava no cadastro', async () => {
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={{ ...emptyClientForm(), website: 'https://www.save-h2o.com/' }}
+              countries={COUNTRIES}
+              onSubmit={vi.fn()}
+              submitLabel="Salvar"
+              photo={<p>foto</p>}
+              findOnWeb={vi.fn().mockResolvedValue({
+                website: { url: 'https://www.save-h2o.com', sure: true },
+                instagram: { url: 'https://www.instagram.com/saveh2o', sure: true },
+                facebook: null,
+                reused: true,
+              })}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Buscar site e redes na web' }))
+
+    expect(await screen.findByText('já está no cadastro')).toBeInTheDocument()
+    expect(screen.getAllByText('preenchido; salve o cadastro')).toHaveLength(1) // só o Instagram é novo
+  })
+
+  it('"Buscar site e redes na web" sem achado ou sem a chave diz o que houve', async () => {
+    const findOnWeb = vi
+      .fn()
+      .mockResolvedValueOnce({ website: null, instagram: null, facebook: null, reused: false })
+      .mockRejectedValueOnce(httpError(409, { detail: 'Preencha TAVILY_API_KEY no .env do backend.' }))
+    const user = userEvent.setup()
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <ClientForm
+              defaultValues={emptyClientForm()}
+              countries={COUNTRIES}
+              onSubmit={vi.fn()}
+              submitLabel="Salvar"
+              photo={<p>foto</p>}
+              findOnWeb={findOnWeb}
+            />
+          ),
+        },
+      ],
+      '/',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Buscar site e redes na web' }))
+    expect(await screen.findByText('Não achei site nem rede social dele na web.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Buscar site e redes na web' }))
+    expect(await screen.findByText('Preencha TAVILY_API_KEY no .env do backend.')).toBeInTheDocument()
+  })
+
+  it('cadastro à mão não tem o botão "Buscar no Google"', async () => {
+    renderForm(vi.fn())
+
+    expect(await screen.findByLabelText('Entrega')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Buscar no Google' })).not.toBeInTheDocument()
+  })
+
   it('cliente sem nota do Google: sem o quadro da nota', async () => {
     renderForm(vi.fn())
 

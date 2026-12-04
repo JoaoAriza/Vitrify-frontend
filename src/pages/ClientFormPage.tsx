@@ -4,6 +4,8 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import {
   createClient,
   deleteClient,
+  fetchGoogleDetails,
+  findClientOnWeb,
   getClient,
   photoUrl,
   removePhoto,
@@ -149,6 +151,12 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
     setFormVersion((v) => v + 1)
   }
 
+  const fetchAmenities = async () => {
+    const { client: updated, amenities } = await fetchGoogleDetails(id)
+    setClient(updated)
+    return amenities
+  }
+
   const confirmDelete = () => {
     if (window.confirm(`Excluir o cadastro de "${data.businessName}"? A foto e o histórico também são apagados.`)) {
       removal.mutate()
@@ -171,6 +179,8 @@ function EditClient({ id, countries }: { id: string; countries: Countries }) {
             ? { rating: data.googleRating, count: data.googleRatingCount, mapsUri: data.googleMapsUri }
             : null
         }
+        fetchAmenities={data.placeId ? fetchAmenities : undefined}
+        findOnWeb={() => findClientOnWeb(id)}
         photo={
           <PhotoField
             previewUrl={data.hasPhoto ? photoUrl(id, data.updatedAt) : null}
