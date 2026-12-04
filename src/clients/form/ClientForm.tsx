@@ -246,13 +246,13 @@ export function ClientForm({
             <Field
               name="timeZone"
               label="Fuso horário"
-              hint="Vazio = automático (pelo país ou pelo DDD). Define a janela de envio da Fila do dia."
+              hint="Vazio = automático (pelo país, pelo estado ou pelo DDD). Define a janela de envio da Fila do dia."
             >
               <input
                 id="timeZone"
                 list="time-zone-options"
                 className={forms.input}
-                placeholder={country?.defaultTimeZone ? `Automático (${country.defaultTimeZone})` : 'Automático'}
+                placeholder={country?.singleTimeZone ? `Automático (${country.defaultTimeZone})` : 'Automático'}
                 {...register('timeZone')}
               />
               <datalist id="time-zone-options">
