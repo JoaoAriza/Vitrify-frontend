@@ -46,7 +46,7 @@ export function WebFinder({ find }: { find: () => Promise<ClientWebFindings> }) 
         >
           {search.isPending ? 'Buscando na web…' : 'Buscar site e redes na web'}
         </button>
-        <span className={forms.hint}>Procura pelo nome e pela cidade já salvos. Usa até 1 verificação.</span>
+        <span className={forms.hint}>Procura pelo nome e pela cidade já salvos. Usa 1 verificação, às vezes 2.</span>
       </div>
       {search.isError && (
         <p className={forms.error} role="alert">

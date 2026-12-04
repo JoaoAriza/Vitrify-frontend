@@ -60,7 +60,7 @@ export function WebCheckStatus({
           <button type="button" className={forms.buttonSecondary} disabled={busy} onClick={onCheck}>
             {busy ? 'Começando…' : `Verificar ${pending} na web`}
           </button>
-          <span className={forms.hint}>Usa 1 verificação por resultado.</span>
+          <span className={forms.hint}>Usa 1 verificação por resultado, às vezes 2.</span>
         </p>
       )}
     </>

@@ -41,7 +41,7 @@ const FIELDS: LimitField[] = [
     label: 'Verificações na web por mês',
     hardLimit: 'webSearchHardLimit',
     env: 'WEB_SEARCH_MONTHLY_LIMIT',
-    hint: 'Uma por resultado que parece não ter site, depois de cada busca. Com 0, não verifica. É pela Tavily, que dá 1.000 por mês grátis, sem cartão.',
+    hint: 'Uma por resultado que parece não ter site (às vezes duas), depois de cada busca. Com 0, não verifica. É pela Tavily, que dá 1.000 por mês grátis, sem cartão.',
   },
 ]
 
