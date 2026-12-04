@@ -76,6 +76,41 @@ export interface Search {
   outsideCity: number
   /** As cidades desses resultados, com quantos em cada uma (as 5 maiores). */
   outsideCities: Array<{ name: string; count: number }>
+  /** A verificação na web desta busca (null na lista de buscas). */
+  webCheck: WebCheckProgress | null
+}
+
+/** NO_KEY = falta a TAVILY_API_KEY no .env; OFF = limite 0 em Configurações. */
+export type WebCheckState = 'NO_KEY' | 'OFF' | 'ON'
+
+/** Verificação na web: site e redes de quem não os ligou à ficha do Maps. */
+export interface WebCheckProgress {
+  state: WebCheckState
+  running: boolean
+  checked: number
+  /** Parecem não ter site e ainda não foram verificados. */
+  pending: number
+  /** Com site achado na web, com certeza. */
+  sites: number
+  /** Com algum endereço que pode ser de outro. */
+  toConfirm: number
+  /** Por que parou (chave, créditos, limite, rede). */
+  error: string | null
+}
+
+/** sure = a página tem o telefone ou a cidade dele; senão, é para conferir. */
+export interface WebLink {
+  url: string
+  sure: boolean
+}
+
+export type WebLinkKind = 'WEBSITE' | 'INSTAGRAM' | 'FACEBOOK'
+
+export interface WebFindings {
+  website: WebLink | null
+  instagram: WebLink | null
+  facebook: WebLink | null
+  checkedAt: string
 }
 
 /** O que já aconteceu com o negócio antes desta busca. */
@@ -104,6 +139,8 @@ export interface SearchResult {
   importedClientId: string | null
   doNotContact: boolean
   known: KnownPlace | null
+  /** null = não verificado na web. */
+  web: WebFindings | null
 }
 
 export interface PlaceType {
@@ -135,6 +172,15 @@ export interface MapsUsage {
   geocodingUsed: number
   geocodingFreeTier: number
   geocodingLimit: number
+  /** Detalhes do lugar (comodidades e nota): 1 por cliente importado. */
+  detailsUsed: number
+  detailsFreeTier: number
+  detailsLimit: number
+  /** Verificação na web (Tavily): 1 por resultado que parece não ter site. */
+  webUsed: number
+  webFreeTier: number
+  webLimit: number
+  webState: WebCheckState
 }
 
 export const USAGE_KEY = ['usage', 'maps'] as const
@@ -195,6 +241,18 @@ export async function importResults(
 
 export async function discardResult(resultId: string, discarded = true): Promise<SearchResult> {
   const { data } = await api.post<SearchResult>(`/api/search-results/${resultId}/discard`, { discarded })
+  return data
+}
+
+/** Verifica na web os que faltam; o andamento vem em getSearch. */
+export async function requestWebCheck(searchId: string): Promise<Search> {
+  const { data } = await api.post<Search>(`/api/searches/${searchId}/web-check`)
+  return data
+}
+
+/** "É dele" / "Não é dele" num endereço achado na web. */
+export async function decideWebLink(resultId: string, kind: WebLinkKind, mine: boolean): Promise<SearchResult> {
+  const { data } = await api.post<SearchResult>(`/api/search-results/${resultId}/web-link`, { kind, mine })
   return data
 }
 

@@ -82,6 +82,13 @@ describe('SearchesPage', () => {
       geocodingUsed: 2,
       geocodingFreeTier: 10000,
       geocodingLimit: 9000,
+      detailsUsed: 10,
+      detailsFreeTier: 1000,
+      detailsLimit: 900,
+      webUsed: 12,
+      webFreeTier: 1000,
+      webLimit: 900,
+      webState: 'ON',
     })
     vi.mocked(createSearch).mockReset()
     vi.mocked(estimateSearch).mockReset()
@@ -210,6 +217,13 @@ describe('SearchesPage', () => {
       geocodingUsed: 0,
       geocodingFreeTier: 10000,
       geocodingLimit: 9000,
+      detailsUsed: 0,
+      detailsFreeTier: 1000,
+      detailsLimit: 900,
+      webUsed: 0,
+      webFreeTier: 1000,
+      webLimit: 900,
+      webState: 'NO_KEY',
     })
     vi.mocked(estimateSearch)
       .mockRejectedValueOnce(httpError(409, { detail: 'O Google não encontrou esta cidade.' }))

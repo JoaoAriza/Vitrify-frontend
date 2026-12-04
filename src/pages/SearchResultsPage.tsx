@@ -1,19 +1,24 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toProblem } from '../api/problem'
 import {
+  decideWebLink,
   discardResult,
   fetchResults,
   getSearch,
   importResult,
   importResults,
+  requestWebCheck,
   type ImportOutcome,
   type ResultQuery,
   type SearchResult,
+  type WebLinkKind,
 } from '../api/searches'
 import { PHONE_TYPE_LABELS } from '../clients/constants'
 import { knownLabel, SEARCH_STATUS_LABELS, WEBSITE_LABELS, websiteLabel } from '../search/labels'
+import { WebCheckStatus } from '../search/WebCheckStatus'
+import { WebLinks } from '../search/WebLinks'
 import forms from '../styles/forms.module.css'
 import styles from '../search/Search.module.css'
 
@@ -41,7 +46,8 @@ function compare(a: SearchResult, b: SearchResult, key: SortKey): number {
 /**
  * Resultados de uma busca (HANDOFF §4.2, passos 4–7): acompanha até concluir (polling de 2 s),
  * lista com badge de site, telefone, nota e score, marca quem já foi visto/contatado em buscas
- * anteriores e importa (um ou em lote) para o cadastro.
+ * anteriores e importa (um ou em lote) para o cadastro. Terminada a busca, continua acompanhando a
+ * verificação na web de quem parece não ter site.
  */
 export function SearchResultsPage() {
   const { id = '' } = useParams()
@@ -56,7 +62,8 @@ export function SearchResultsPage() {
   const search = useQuery({
     queryKey: ['search', id],
     queryFn: () => getSearch(id),
-    refetchInterval: (query) => (query.state.data?.status === 'RUNNING' ? 2000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.status === 'RUNNING' || query.state.data?.webCheck?.running ? 2000 : false,
   })
 
   // Filtros começam pelos do formulário da busca; mudar aqui não gasta requisição.
@@ -70,9 +77,11 @@ export function SearchResultsPage() {
   }
 
   const results = useQuery({
-    queryKey: ['search-results', id, effective, s?.status, s?.resultsCount],
+    queryKey: ['search-results', id, effective, s?.status, s?.resultsCount, s?.webCheck?.checked],
     queryFn: () => fetchResults(id, effective),
     enabled: !!s,
+    // A cada resultado verificado a lista é lida de novo: sem isto, ela piscaria vazia.
+    placeholderData: keepPreviousData,
   })
 
   const sorted = useMemo(
@@ -114,6 +123,24 @@ export function SearchResultsPage() {
     mutationFn: ({ resultId, discarded }: { resultId: string; discarded: boolean }) => discardResult(resultId, discarded),
     onSuccess: refresh,
     onError: (e) => setError(toProblem(e).detail),
+  })
+
+  const webCheck = useMutation({
+    mutationFn: () => requestWebCheck(id),
+    onMutate: () => setError(null),
+    onSuccess: (updated) => queryClient.setQueryData(['search', id], updated),
+    onError: (e) => setError(toProblem(e).detail),
+  })
+
+  const decide = useMutation({
+    mutationFn: ({ resultId, kind, mine }: { resultId: string; kind: WebLinkKind; mine: boolean }) =>
+      decideWebLink(resultId, kind, mine),
+    onMutate: () => setError(null),
+    onSuccess: refresh,
+    onError: (e) => {
+      setError(toProblem(e).detail)
+      refresh()
+    },
   })
 
   if (search.isPending) return <p className={forms.hint}>Carregando…</p>
@@ -172,6 +199,14 @@ export function SearchResultsPage() {
               {data.requestsUsed} de {data.requestBudget} requisições do teto
             </span>
           </p>
+        )}
+        {data.status === 'DONE' && data.webCheck && (
+          <WebCheckStatus
+            progress={data.webCheck}
+            hidingSites={!!effective.semSite}
+            busy={webCheck.isPending}
+            onCheck={() => webCheck.mutate()}
+          />
         )}
       </div>
 
@@ -295,10 +330,11 @@ export function SearchResultsPage() {
                   result={r}
                   selected={selected.has(r.id)}
                   selectable={importable.includes(r)}
-                  busy={importOne.isPending || discard.isPending}
+                  busy={importOne.isPending || discard.isPending || decide.isPending}
                   onToggle={() => toggle(r.id)}
                   onImport={() => importOne.mutate(r.id)}
                   onDiscard={(discarded) => discard.mutate({ resultId: r.id, discarded })}
+                  onDecide={(kind, mine) => decide.mutate({ resultId: r.id, kind, mine })}
                 />
               ))}
             </tbody>
@@ -331,6 +367,7 @@ function ResultRow({
   onToggle,
   onImport,
   onDiscard,
+  onDecide,
 }: {
   result: SearchResult
   selected: boolean
@@ -339,6 +376,7 @@ function ResultRow({
   onToggle: () => void
   onImport: () => void
   onDiscard: (discarded: boolean) => void
+  onDecide: (kind: WebLinkKind, mine: boolean) => void
 }) {
   return (
     <tr className={r.discarded ? styles.discarded : undefined}>
@@ -363,7 +401,10 @@ function ResultRow({
         <span className={`${styles.badge} ${styles[`site${r.websiteKind}`]}`}>{WEBSITE_LABELS[r.websiteKind]}</span>
       </td>
       <td className={styles.website}>
-        <Website uri={r.websiteUri} />
+        {(r.websiteUri || !r.web) && <Website uri={r.websiteUri} />}
+        {r.web && (
+          <WebLinks web={r.web} name={r.displayName} busy={busy} onDecide={clientOf(r) ? undefined : onDecide} />
+        )}
       </td>
       <td>
         {r.rating ?? '—'}

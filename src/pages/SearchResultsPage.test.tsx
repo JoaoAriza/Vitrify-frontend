@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SearchResultsPage } from './SearchResultsPage'
 import {
+  decideWebLink,
   discardResult,
   fetchResults,
   getSearch,
   importResult,
   importResults,
+  requestWebCheck,
   type Search,
   type SearchResult,
 } from '../api/searches'
@@ -21,6 +23,8 @@ vi.mock('../api/searches', async (importOriginal) => ({
   importResult: vi.fn(),
   importResults: vi.fn(),
   discardResult: vi.fn(),
+  requestWebCheck: vi.fn(),
+  decideWebLink: vi.fn(),
 }))
 
 const SEARCH: Search = {
@@ -48,7 +52,10 @@ const SEARCH: Search = {
   cellsSplit: 0,
   outsideCity: 0,
   outsideCities: [],
+  webCheck: { state: 'ON', running: false, checked: 0, pending: 0, sites: 0, toConfirm: 0, error: null },
 }
+
+const CHECK = SEARCH.webCheck!
 
 function result(overrides: Partial<SearchResult>): SearchResult {
   return {
@@ -70,6 +77,7 @@ function result(overrides: Partial<SearchResult>): SearchResult {
     importedClientId: null,
     doNotContact: false,
     known: null,
+    web: null,
     ...overrides,
   }
 }
@@ -106,6 +114,8 @@ describe('SearchResultsPage', () => {
     vi.mocked(importResult).mockReset()
     vi.mocked(importResults).mockReset()
     vi.mocked(discardResult).mockReset()
+    vi.mocked(requestWebCheck).mockReset()
+    vi.mocked(decideWebLink).mockReset()
   })
 
   it('coluna Website: o endereço como no Maps, abrindo em aba nova; sem site, "—"; só http(s) vira link', async () => {
@@ -251,6 +261,98 @@ describe('SearchResultsPage', () => {
 
     expect(await screen.findByText(/Buscando no Google/)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/recusou a chave/)).toBeInTheDocument(), { timeout: 4000 })
+  })
+
+  it('acompanha a verificação na web depois que a busca termina e relê a lista', async () => {
+    vi.mocked(getSearch)
+      .mockResolvedValueOnce({ ...SEARCH, webCheck: { ...CHECK, running: true, checked: 1, pending: 2 } })
+      .mockResolvedValue({ ...SEARCH, webCheck: { ...CHECK, checked: 3, sites: 1, toConfirm: 1 } })
+    renderPage()
+
+    expect(await screen.findByText(/Conferindo na web quem parece não ter site: 1 de 3/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Verificados na web' })).toHaveAttribute('value', '1')
+    expect(screen.queryByRole('button', { name: /Verificar/ })).not.toBeInTheDocument()
+
+    await waitFor(
+      () =>
+        expect(screen.getByText(/Na web: 3 verificado/)).toHaveTextContent(
+          'Na web: 3 verificado(s) · 1 com site que não está no Maps (fora da lista: desmarque “Só sem site” para ver) · 1 para você conferir',
+        ),
+      { timeout: 4000 },
+    )
+    expect(vi.mocked(fetchResults).mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('site achado na web aparece na coluna Website; o duvidoso espera o "É dele"', async () => {
+    vi.mocked(fetchResults).mockResolvedValue([
+      result({
+        id: 'r1',
+        displayName: 'Save H2O',
+        websiteKind: 'SITE',
+        web: {
+          website: { url: 'https://www.save-h2o.com', sure: true },
+          instagram: { url: 'https://www.instagram.com/saveh2o', sure: false },
+          facebook: null,
+          checkedAt: '2026-12-03T12:00:00Z',
+        },
+      }),
+      result({
+        id: 'r2',
+        placeId: 'p2',
+        displayName: 'Sem Nada',
+        web: { website: null, instagram: null, facebook: null, checkedAt: '2026-12-03T12:00:00Z' },
+      }),
+    ])
+    vi.mocked(decideWebLink).mockResolvedValue(result({}))
+    const user = userEvent.setup()
+    renderPage()
+
+    const row = within((await screen.findByText('Save H2O')).closest('tr')!)
+    const site = row.getByRole('link', { name: 'save-h2o.com' })
+    expect(site).toHaveAttribute('href', 'https://www.save-h2o.com')
+    expect(site).toHaveAttribute('rel', 'noopener noreferrer')
+    // O certo não pede confirmação; só dá para dizer que não é.
+    expect(row.queryByRole('button', { name: 'save-h2o.com é de Save H2O' })).not.toBeInTheDocument()
+    expect(row.getByText('Confira')).toBeInTheDocument()
+    expect(within(screen.getByText('Sem Nada').closest('tr')!).getByText('nada na web')).toBeInTheDocument()
+
+    await user.click(row.getByRole('button', { name: 'instagram.com/saveh2o é de Save H2O' }))
+    expect(decideWebLink).toHaveBeenCalledWith('r1', 'INSTAGRAM', true)
+    await waitFor(() => expect(row.getByRole('button', { name: 'save-h2o.com não é de Save H2O' })).toBeEnabled())
+    await user.click(row.getByRole('button', { name: 'save-h2o.com não é de Save H2O' }))
+    expect(decideWebLink).toHaveBeenLastCalledWith('r1', 'WEBSITE', false)
+  })
+
+  it('parou no meio: diz o motivo e o botão continua', async () => {
+    vi.mocked(getSearch).mockResolvedValue({
+      ...SEARCH,
+      webCheck: { ...CHECK, checked: 2, pending: 5, error: 'Os créditos da Tavily acabaram neste mês.' },
+    })
+    vi.mocked(requestWebCheck).mockResolvedValue({
+      ...SEARCH,
+      webCheck: { ...CHECK, running: true, checked: 2, pending: 5 },
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/A verificação na web parou: Os créditos da Tavily/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verificar 5 na web' }))
+
+    expect(requestWebCheck).toHaveBeenCalledWith('s1')
+    expect(await screen.findByText(/Conferindo na web.*2 de 7/)).toBeInTheDocument()
+  })
+
+  it('sem a chave da Tavily explica como ligar; desligada em Configurações não incomoda', async () => {
+    vi.mocked(getSearch).mockResolvedValue({ ...SEARCH, webCheck: { ...CHECK, state: 'NO_KEY', pending: 4 } })
+    const { unmount } = renderPage()
+    expect(await screen.findByText(/4 resultado\(s\) podem ter site.*TAVILY_API_KEY/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Verificar/ })).not.toBeInTheDocument()
+    unmount()
+
+    vi.mocked(getSearch).mockResolvedValue({ ...SEARCH, webCheck: { ...CHECK, state: 'OFF', pending: 4 } })
+    renderPage()
+    await screen.findByText('Padaria Pão Quente')
+    expect(screen.queryByText(/na web/i)).not.toBeInTheDocument()
   })
 
   it('descartar some da lista (e importar com erro mostra o motivo)', async () => {

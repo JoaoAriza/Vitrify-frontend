@@ -33,6 +33,16 @@ export function MapsUsageSummary() {
         Geocoding (cidade inteira): {u.geocodingUsed.toLocaleString('pt-BR')} /{' '}
         {u.geocodingFreeTier.toLocaleString('pt-BR')} grátis (limite local {u.geocodingLimit.toLocaleString('pt-BR')})
       </p>
+      <p className={forms.hint} style={{ margin: 0 }}>
+        Detalhes (comodidades e nota): {u.detailsUsed.toLocaleString('pt-BR')} /{' '}
+        {u.detailsFreeTier.toLocaleString('pt-BR')} grátis (limite local {u.detailsLimit.toLocaleString('pt-BR')})
+      </p>
+      {u.webState === 'ON' && (
+        <p className={forms.hint} style={{ margin: 0 }}>
+          Verificação na web: {u.webUsed.toLocaleString('pt-BR')} / {u.webFreeTier.toLocaleString('pt-BR')} grátis
+          (limite local {u.webLimit.toLocaleString('pt-BR')})
+        </p>
+      )}
       {!u.keyConfigured && (
         <p className={forms.warning} role="alert">
           Chave do Google não configurada: preencha GOOGLE_MAPS_API_KEY no .env do backend e reinicie.
