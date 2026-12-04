@@ -65,6 +65,7 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     contactId: null,
     undoUntil: null,
     followUp: null,
+    textOnly: false,
     ...overrides,
   }
 }
@@ -141,6 +142,7 @@ describe('QueuePage', () => {
       sentAt: new Date().toISOString(),
       undoUntil: new Date(Date.now() + 10_000).toISOString(),
       followUp: 'Um site próprio ajuda a Pastelaria PT…',
+      textOnly: false,
     })
     const user = userEvent.setup()
     renderPage()
@@ -153,6 +155,35 @@ describe('QueuePage', () => {
     expect(await screen.findByRole('button', { name: /Desfazer \(\d+ s\)/ })).toBeInTheDocument()
     // Depois da imagem: a frase de benefícios fica pronta para copiar.
     expect(screen.getByRole('button', { name: 'Copiar frase de benefícios' })).toBeInTheDocument()
+  })
+
+  it('só texto: não copia imagem nenhuma e diz o que fazer quando ele aceitar', async () => {
+    const released = item({ ...RELEASED, pngUrl: null, textOnly: true, message: 'Posso mandar um vídeo curto mostrando?' })
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released] }))
+    const tab = { closed: false, opener: {} as unknown, location: { href: '' }, close: vi.fn() }
+    vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue({
+      contactId: 'k1',
+      itemId: 'r1',
+      waUrl: 'https://web.whatsapp.com/send?phone=351912345678&text=Ol%C3%A1',
+      pngUrl: null,
+      message: 'Posso mandar um vídeo curto mostrando?',
+      locale: 'pt-PT',
+      sentAt: new Date().toISOString(),
+      undoUntil: new Date(Date.now() + 10_000).toISOString(),
+      followUp: null,
+      textOnly: true,
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/com o texto: é só enviar/)).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir WhatsApp' }))
+
+    expect(await screen.findByText(/Se ele disser que sim, registre “amostra aceita”/)).toBeInTheDocument()
+    expect(copyImageToClipboard).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Baixar PNG/)).not.toBeInTheDocument()
   })
 
   it('a prévia do liberado mostra a frase de benefícios que vai depois da imagem', async () => {

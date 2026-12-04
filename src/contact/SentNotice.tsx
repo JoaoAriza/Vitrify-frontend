@@ -49,7 +49,13 @@ export function SentNotice({ state, onUndone, onDismiss }: SentNoticeProps) {
       <p className={styles.sentTitle}>
         {SENT_TITLES[sent.kind]} às {formatTime(sent.sentAt)}.
       </p>
-      {sent.kind === 'AMOSTRA' && (
+      {sent.kind === 'AMOSTRA' && sent.textOnly && (
+        <p>
+          No WhatsApp, é só enviar o texto. Se ele disser que sim, registre “amostra aceita” na aba Histórico dele e
+          mande o vídeo.
+        </p>
+      )}
+      {sent.kind === 'AMOSTRA' && !sent.textOnly && (
         <p>
           {copied
             ? 'A imagem da amostra está copiada: no WhatsApp, envie o texto e cole a imagem com Ctrl+V.'

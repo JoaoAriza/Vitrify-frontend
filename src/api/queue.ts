@@ -24,6 +24,7 @@ export interface QueueItem {
   /** O texto que vai sair (pendentes) ou que saiu (enviados). */
   message: string | null
   showcaseId: string | null
+  /** A imagem que vai junto (null quando vai só texto). */
   pngUrl: string | null
   /** A janela do cliente está aberta agora (e eu disponível). */
   windowOpen: boolean
@@ -34,8 +35,10 @@ export interface QueueItem {
   blockers: string[]
   contactId: string | null
   undoUntil: string | null
-  /** Frase de benefícios para depois da imagem (null sem template). */
+  /** Frase de benefícios para depois da imagem (null sem template ou só texto). */
   followUp: string | null
+  /** Primeiro contato sem imagem: a mensagem pede para mandar o vídeo. */
+  textOnly: boolean
 }
 
 /** Adiado 3 vezes: só volta se eu fixar. */
@@ -72,12 +75,13 @@ export interface QueueOpened {
   contactId: string
   itemId: string
   waUrl: string
-  pngUrl: string
+  pngUrl: string | null
   message: string
   locale: string
   sentAt: string
   undoUntil: string
   followUp: string | null
+  textOnly: boolean
 }
 
 export const QUEUE_KEY = ['queue', 'today'] as const

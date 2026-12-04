@@ -35,6 +35,8 @@ export interface ContactPreview {
   brakeReason: string | null
   /** Frase de benefícios para depois da imagem / do vídeo (null sem template). */
   followUp: string | null
+  /** Primeiro contato sem imagem: a mensagem pede para mandar o vídeo (Configurações). */
+  textOnly: boolean
 }
 
 export interface SentContact {
@@ -48,6 +50,8 @@ export interface SentContact {
   undoUntil: string
   /** Frase de benefícios para copiar depois da mídia (null sem template ou na conversa). */
   followUp: string | null
+  /** Só no primeiro contato: saiu sem imagem. */
+  textOnly?: boolean
 }
 
 export interface ContactRecord {
@@ -61,6 +65,8 @@ export interface ContactRecord {
   undone: boolean
   undoUntil: string
   followUp: string | null
+  /** Primeiro contato que saiu sem imagem. */
+  textOnly: boolean
 }
 
 export async function fetchContactPreview(

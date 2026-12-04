@@ -61,6 +61,7 @@ const PREVIEW: ContactPreview = {
   windowClosesAt: null,
   brakeReason: null,
   followUp: null,
+  textOnly: false,
 }
 
 const PINNED = { id: 'item1', clientId: 'c1' } as QueueItem
@@ -76,6 +77,7 @@ function opened(overrides: Partial<QueueOpened> = {}): QueueOpened {
     sentAt: new Date().toISOString(),
     undoUntil: new Date(Date.now() + 10_000).toISOString(),
     followUp: null,
+    textOnly: false,
     ...overrides,
   }
 }
@@ -113,6 +115,26 @@ describe('ContactPage', () => {
     expect(screen.getByText('Hoje: 3 de 20')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Amostra que vai junto' })).toHaveAttribute('src', PREVIEW.showcase!.pngUrl)
     expect(screen.getByRole('link', { name: 'Baixar PNG' })).toHaveAttribute('download')
+  })
+
+  it('só texto: some a amostra e o envio não copia imagem', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({
+      ...PREVIEW,
+      message: 'Posso mandar um vídeo curto mostrando?',
+      templateName: 'Primeiro contato só texto',
+      textOnly: true,
+    })
+    vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ pngUrl: null, textOnly: true }))
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('Posso mandar um vídeo curto mostrando?')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Amostra que vai junto' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enviar agora' }))
+
+    expect(await screen.findByText(/No WhatsApp, é só enviar o texto/)).toBeInTheDocument()
+    expect(copyImageToClipboard).not.toHaveBeenCalled()
   })
 
   it('com bloqueio, lista o motivo e não deixa enviar', async () => {
@@ -216,6 +238,7 @@ describe('ContactPage', () => {
         undone: false,
         undoUntil: '2026-11-28T13:00:10Z',
         followUp: null,
+        textOnly: true,
       },
     ])
     vi.mocked(fetchContactPreview).mockResolvedValue({
@@ -302,6 +325,7 @@ describe('ContactPage', () => {
         undone: false,
         undoUntil: '2026-11-28T13:00:10Z',
         followUp: 'Um site próprio ajuda a Padaria…',
+        textOnly: false,
       },
     ])
     vi.mocked(fetchContactPreview).mockResolvedValue({ ...PREVIEW, kind: 'TEXTO', message: '', url: null })

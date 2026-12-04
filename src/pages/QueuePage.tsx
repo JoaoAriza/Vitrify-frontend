@@ -204,7 +204,9 @@ export function QueuePage() {
               Pular
             </button>
             <span className={forms.hint}>
-              Copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V).
+              {released.textOnly
+                ? 'Abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.'
+                : 'Copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V).'}
             </span>
           </div>
         </section>
@@ -225,7 +227,7 @@ export function QueuePage() {
                   <div className={styles.rowMain}>
                     <ItemSummary item={item} ownerTimeZone={q.ownerTimeZone} now={now} withTitle />
                     <details className={styles.details}>
-                      <summary>Mensagem e amostra</summary>
+                      <summary>{item.textOnly ? 'Mensagem' : 'Mensagem e amostra'}</summary>
                       <Compose item={item} />
                     </details>
                   </div>

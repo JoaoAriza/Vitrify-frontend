@@ -36,7 +36,7 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
 
   const send = useMutation({
     mutationFn: () =>
-      openFirstContact(preview.data?.showcase?.pngUrl ?? null, async () => {
+      openFirstContact(preview.data?.textOnly ? null : (preview.data?.showcase?.pngUrl ?? null), async () => {
         const item = await pinToQueue(clientId)
         return openQueueItem(item.id)
       }),
@@ -113,7 +113,7 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
           <FollowUpPreview text={p.followUp} after="imagem" />
         </div>
 
-        {p.showcase && (
+        {p.showcase && !p.textOnly && (
           <figure className={styles.sample}>
             <img src={p.showcase.pngUrl} alt="Amostra que vai junto" className={styles.sampleImage} loading="lazy" />
             <figcaption className={forms.hint}>
@@ -145,9 +145,15 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
         </button>
       </div>
       <p className={forms.hint}>
-        “Enviar agora” copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V)
-        {p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}. Fora da
-        janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.
+        {p.textOnly ? (
+          '“Enviar agora” abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.'
+        ) : (
+          <>
+            “Enviar agora” copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem
+            (Ctrl+V){p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}.
+          </>
+        )}{' '}
+        Fora da janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.
       </p>
 
       {pinned && (
