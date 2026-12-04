@@ -35,7 +35,9 @@ const DIMENSIONS: { value: Dimension; label: string }[] = [
   { value: 'country', label: 'País' },
   { value: 'city', label: 'Cidade' },
   { value: 'category', label: 'Categoria' },
+  { value: 'message', label: 'Mensagem' },
 ]
+const FIRST_CONTACT: Record<string, string> = { TEXTO: 'Só texto', IMAGEM: 'Texto + imagem' }
 
 function day(iso: string): string {
   return DAY_MONTH.format(new Date(`${iso}T00:00:00Z`))
@@ -89,6 +91,13 @@ export function ReportsPage() {
 
   const countryName = (code: string) => countries.data?.find((c) => c.code === code)?.name ?? code
   const templateName = (code: string) => TEMPLATES.find((t) => t.code === code)?.label ?? code
+  const dimensionName = (value: string) => {
+    if (dimension === 'country') return countryName(value)
+    if (dimension === 'template') return templateName(value)
+    return dimension === 'message' ? (FIRST_CONTACT[value] ?? value) : value
+  }
+  // O aceite não compara os dois jeitos: com a imagem ele aceita o que viu; só com texto, aceita ver.
+  const byResponse = dimension === 'message'
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -208,8 +217,12 @@ export function ReportsPage() {
         </Card>
 
         <Card
-          title="Aceite da amostra por dimensão"
-          hint="Dos que receberam o primeiro contato, % que aceitou."
+          title={byResponse ? 'Resposta por tipo de mensagem' : 'Aceite da amostra por dimensão'}
+          hint={
+            byResponse
+              ? 'Dos que receberam o primeiro contato, % que respondeu. Com poucos envios, a diferença pode ser acaso.'
+              : 'Dos que receberam o primeiro contato, % que aceitou.'
+          }
           action={
             <div className={styles.toggle} role="group" aria-label="Dimensão">
               {DIMENSIONS.map((d) => (
@@ -226,24 +239,27 @@ export function ReportsPage() {
               <HorizontalBars
                 data={byDimension.data.map((r) => ({
                   ...r,
-                  name: dimension === 'country' ? countryName(r.key) : dimension === 'template' ? templateName(r.key) : r.key,
+                  name: dimensionName(r.key),
                 }))}
                 category="name"
-                value="acceptRate"
-                label="Aceite"
+                value={byResponse ? 'responseRate' : 'acceptRate'}
+                label={byResponse ? 'Resposta' : 'Aceite'}
                 format={PCT}
               />
               <TableView
-                head={['', 'Enviados', 'Responderam', 'Aceitaram', 'Fecharam', 'Recusaram', 'Aceite']}
-                rows={byDimension.data.map((r) => [
-                  dimension === 'country' ? countryName(r.key) : dimension === 'template' ? templateName(r.key) : r.key,
-                  r.sent,
-                  r.responded,
-                  r.accepted,
-                  r.closed,
-                  r.refused,
-                  r.acceptRate === null ? '—' : PCT(r.acceptRate),
-                ])}
+                head={['', 'Enviados', 'Responderam', 'Aceitaram', 'Fecharam', 'Recusaram', byResponse ? 'Resposta' : 'Aceite']}
+                rows={byDimension.data.map((r) => {
+                  const rate = byResponse ? r.responseRate : r.acceptRate
+                  return [
+                    dimensionName(r.key),
+                    r.sent,
+                    r.responded,
+                    r.accepted,
+                    r.closed,
+                    r.refused,
+                    rate === null ? '—' : PCT(rate),
+                  ]
+                })}
               />
             </>
           )}

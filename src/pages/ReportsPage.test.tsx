@@ -164,6 +164,24 @@ describe('ReportsPage', () => {
     expect(await within(queue).findByText(/Freio de qualidade ligado em 1 dia/)).toBeInTheDocument()
   })
 
+  it('por mensagem, compara quantos responderam (e não o aceite)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const card = await screen.findByRole('region', { name: 'Aceite da amostra por dimensão' })
+    const row = { accepted: 1, closed: 0, refused: 0, acceptRate: 5, closeRate: 0 }
+    vi.mocked(fetchByDimension).mockResolvedValue([
+      { ...row, key: 'IMAGEM', sent: 20, responded: 2, responseRate: 10 },
+      { ...row, key: 'TEXTO', sent: 20, responded: 5, responseRate: 25 },
+    ])
+
+    await user.click(within(card).getByRole('button', { name: 'Mensagem' }))
+
+    const byMessage = await screen.findByRole('region', { name: 'Resposta por tipo de mensagem' })
+    await user.click(await within(byMessage).findByText('Ver tabela'))
+    expect(await within(byMessage).findByRole('row', { name: /Só texto 20 5 .* 25%/ })).toBeInTheDocument()
+    expect(within(byMessage).getByRole('row', { name: /Texto \+ imagem 20 2 .* 10%/ })).toBeInTheDocument()
+  })
+
   it('exporta os três CSVs dos meus dados', async () => {
     renderPage()
 
