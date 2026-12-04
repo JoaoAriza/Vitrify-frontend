@@ -10,7 +10,8 @@ import styles from './Contact.module.css'
 
 /** A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. */
 const PURPOSE_SHORT: Record<Exclude<TemplatePurpose, 'PROPOSTA'>, string> = {
-  AMOSTRA: 'primeiro contato',
+  AMOSTRA: 'primeiro contato com imagem',
+  CONVITE: 'primeiro contato só texto',
   VIDEO: 'vídeo',
   BENEFICIOS_AMOSTRA: 'benefícios após a imagem',
   BENEFICIOS_VIDEO: 'benefícios após o vídeo',

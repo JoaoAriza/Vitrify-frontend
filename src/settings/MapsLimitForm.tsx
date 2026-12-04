@@ -2,25 +2,67 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
 import { USAGE_KEY } from '../api/searches'
-import { updateMapsLimit, type Settings } from '../api/settings'
+import { updateMapsLimits, type MapsLimits, type Settings } from '../api/settings'
 import forms from '../styles/forms.module.css'
 
+interface LimitField {
+  name: keyof MapsLimits
+  label: string
+  /** Teto do .env: o campo não passa disso. */
+  hardLimit: keyof Settings
+  env: string
+  hint: string
+}
+
+const FIELDS: LimitField[] = [
+  {
+    name: 'mapsMonthlyLimitEnterprise',
+    label: 'Requisições de busca por mês',
+    hardLimit: 'mapsHardLimit',
+    env: 'MAPS_MONTHLY_LIMIT_ENTERPRISE',
+    hint: 'A busca simples usa até 3 (60 resultados); a cidade inteira, o teto que você confirmar na estimativa. O Google dá 1.000 por mês grátis.',
+  },
+  {
+    name: 'mapsMonthlyLimitEssentials',
+    label: 'Consultas de Geocoding por mês',
+    hardLimit: 'geocodingHardLimit',
+    env: 'MAPS_MONTHLY_LIMIT_ESSENTIALS',
+    hint: 'Uma por cidade na cobertura total (fica 30 dias em cache). O Google dá 10.000 por mês grátis.',
+  },
+  {
+    name: 'mapsMonthlyLimitDetails',
+    label: 'Consultas de detalhes por mês',
+    hardLimit: 'detailsHardLimit',
+    env: 'MAPS_MONTHLY_LIMIT_DETAILS',
+    hint: 'Uma por cliente importado: traz as comodidades e a nota. Com 0, importa sem elas. O Google dá 1.000 por mês grátis.',
+  },
+  {
+    name: 'webSearchMonthlyLimit',
+    label: 'Verificações na web por mês',
+    hardLimit: 'webSearchHardLimit',
+    env: 'WEB_SEARCH_MONTHLY_LIMIT',
+    hint: 'Uma por resultado que parece não ter site, depois de cada busca. Com 0, não verifica. É pela Tavily, que dá 1.000 por mês grátis, sem cartão.',
+  },
+]
+
+/** Os limites em vigor, como texto dos campos. */
+function valuesOf(settings: Settings) {
+  return Object.fromEntries(FIELDS.map((f) => [f.name, String(settings[f.name])])) as Record<keyof MapsLimits, string>
+}
+
 /**
- * Limites locais do Google (HANDOFF §4.2, trava de cota): buscas (Text Search) e Geocoding (a
- * cobertura total da cidade). Dá para baixar à vontade; subir só até o teto do .env
- * (MAPS_MONTHLY_LIMIT_ENTERPRISE / MAPS_MONTHLY_LIMIT_ESSENTIALS) — passar disso é de propósito.
+ * Limites locais por mês (HANDOFF §4.2, trava de cota): as consultas ao Google e a verificação na
+ * web. Dá para baixar à vontade; subir só até o teto do .env — passar disso é de propósito.
  */
 export function MapsLimitForm({ settings }: { settings: Settings }) {
   const queryClient = useQueryClient()
-  const [value, setValue] = useState(String(settings.mapsMonthlyLimitEnterprise))
-  const [geocoding, setGeocoding] = useState(String(settings.mapsMonthlyLimitEssentials))
+  const [values, setValues] = useState(() => valuesOf(settings))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
   const save = useMutation({
-    mutationFn: ({ limit, geocodingLimit }: { limit: number; geocodingLimit: number }) =>
-      updateMapsLimit(limit, geocodingLimit),
+    mutationFn: updateMapsLimits,
     onMutate: () => {
       setErrors({})
       setFormError(null)
@@ -29,8 +71,7 @@ export function MapsLimitForm({ settings }: { settings: Settings }) {
     onSuccess: (updated) => {
       queryClient.setQueryData(['settings'], updated)
       queryClient.invalidateQueries({ queryKey: USAGE_KEY })
-      setValue(String(updated.mapsMonthlyLimitEnterprise))
-      setGeocoding(String(updated.mapsMonthlyLimitEssentials))
+      setValues(valuesOf(updated))
       setSaved(true)
     },
     onError: (e) => {
@@ -42,7 +83,14 @@ export function MapsLimitForm({ settings }: { settings: Settings }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    save.mutate({ limit: Number(value), geocodingLimit: Number(geocoding) })
+    // Vazio não é zero: o zero desliga a consulta, e apagar o campo não é pedir isso.
+    const empty = FIELDS.filter((f) => values[f.name].trim() === '')
+    if (empty.length > 0) {
+      setSaved(false)
+      setErrors(Object.fromEntries(empty.map((f) => [f.name, 'Informe o limite (0 desliga).'])))
+      return
+    }
+    save.mutate(Object.fromEntries(FIELDS.map((f) => [f.name, Number(values[f.name])])) as unknown as MapsLimits)
   }
 
   return (
@@ -57,47 +105,31 @@ export function MapsLimitForm({ settings }: { settings: Settings }) {
           {formError}
         </p>
       )}
-      <div className={forms.field}>
-        <label className={forms.label} htmlFor="mapsMonthlyLimitEnterprise">
-          Requisições de busca por mês
-        </label>
-        <input
-          id="mapsMonthlyLimitEnterprise"
-          type="number"
-          min={0}
-          max={settings.mapsHardLimit}
-          className={forms.input}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          aria-invalid={errors.mapsMonthlyLimitEnterprise ? true : undefined}
-        />
-        <span className={forms.hint}>
-          A busca simples usa até 3 (60 resultados); a cidade inteira, o teto que você confirmar na estimativa. O Google
-          dá 1.000 por mês grátis; o teto daqui é {settings.mapsHardLimit.toLocaleString('pt-BR')}{' '}
-          (MAPS_MONTHLY_LIMIT_ENTERPRISE no .env).
-        </span>
-        {errors.mapsMonthlyLimitEnterprise && <span className={forms.error}>{errors.mapsMonthlyLimitEnterprise}</span>}
-      </div>
-      <div className={forms.field}>
-        <label className={forms.label} htmlFor="mapsMonthlyLimitEssentials">
-          Consultas de Geocoding por mês
-        </label>
-        <input
-          id="mapsMonthlyLimitEssentials"
-          type="number"
-          min={0}
-          max={settings.geocodingHardLimit}
-          className={forms.input}
-          value={geocoding}
-          onChange={(e) => setGeocoding(e.target.value)}
-          aria-invalid={errors.mapsMonthlyLimitEssentials ? true : undefined}
-        />
-        <span className={forms.hint}>
-          Uma por cidade na cobertura total (fica 30 dias em cache). O Google dá 10.000 por mês grátis; o teto daqui é{' '}
-          {settings.geocodingHardLimit.toLocaleString('pt-BR')} (MAPS_MONTHLY_LIMIT_ESSENTIALS no .env).
-        </span>
-        {errors.mapsMonthlyLimitEssentials && <span className={forms.error}>{errors.mapsMonthlyLimitEssentials}</span>}
-      </div>
+      {FIELDS.map((field) => {
+        const hardLimit = settings[field.hardLimit] as number
+        const error = errors[field.name]
+        return (
+          <div className={forms.field} key={field.name}>
+            <label className={forms.label} htmlFor={field.name}>
+              {field.label}
+            </label>
+            <input
+              id={field.name}
+              type="number"
+              min={0}
+              max={hardLimit}
+              className={forms.input}
+              value={values[field.name]}
+              onChange={(e) => setValues((current) => ({ ...current, [field.name]: e.target.value }))}
+              aria-invalid={error ? true : undefined}
+            />
+            <span className={forms.hint}>
+              {field.hint} O teto daqui é {hardLimit.toLocaleString('pt-BR')} ({field.env} no .env).
+            </span>
+            {error && <span className={forms.error}>{error}</span>}
+          </div>
+        )
+      })}
       <div className={forms.actions}>
         <button type="submit" className={forms.button} disabled={save.isPending}>
           {save.isPending ? 'Salvando…' : 'Salvar limites'}

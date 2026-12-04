@@ -36,7 +36,12 @@ const SETTINGS: Settings = {
   mapsHardLimit: 900,
   mapsMonthlyLimitEssentials: 9000,
   geocodingHardLimit: 9000,
+  mapsMonthlyLimitDetails: 900,
+  detailsHardLimit: 900,
+  webSearchMonthlyLimit: 900,
+  webSearchHardLimit: 900,
   noResponseDays: 7,
+  firstContactTextOnly: false,
 }
 
 function renderForm() {

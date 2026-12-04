@@ -29,7 +29,12 @@ const SETTINGS: Settings = {
   mapsHardLimit: 900,
   mapsMonthlyLimitEssentials: 9000,
   geocodingHardLimit: 9000,
+  mapsMonthlyLimitDetails: 900,
+  detailsHardLimit: 900,
+  webSearchMonthlyLimit: 900,
+  webSearchHardLimit: 900,
   noResponseDays: 7,
+  firstContactTextOnly: false,
 }
 
 function renderForm() {
@@ -70,6 +75,22 @@ describe('SenderSettingsForm', () => {
       minSendIntervalMinutes: 3,
       noResponseDays: 7,
       signature: null,
+      firstContactTextOnly: false,
     })
+  })
+
+  it('troca o primeiro contato para só texto e explica o que muda', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const field = screen.getByLabelText('Primeiro contato')
+    expect(field).toHaveValue('IMAGEM')
+    await user.selectOptions(field, 'Só texto, pedindo para mandar o vídeo')
+    expect(field).toHaveAccessibleDescription(/Uma mensagem só, sem imagem/)
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument()
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ firstContactTextOnly: true }))
+    expect(field).toHaveValue('TEXTO')
   })
 })

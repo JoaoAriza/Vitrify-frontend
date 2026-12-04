@@ -45,18 +45,39 @@ export interface Settings {
   mapsMonthlyLimitEssentials: number
   /** Teto do .env (MAPS_MONTHLY_LIMIT_ESSENTIALS). */
   geocodingHardLimit: number
+  /** Limite local de consultas de detalhes por mês (comodidades e nota: 1 por cliente importado). */
+  mapsMonthlyLimitDetails: number
+  /** Teto do .env (MAPS_MONTHLY_LIMIT_DETAILS). */
+  detailsHardLimit: number
+  /** Limite local de verificações na web por mês (0 = não verificar). */
+  webSearchMonthlyLimit: number
+  /** Teto do .env (WEB_SEARCH_MONTHLY_LIMIT). */
+  webSearchHardLimit: number
   /** Dias sem atualização até o cliente virar "sem resposta". */
   noResponseDays: number
+  /** Primeiro contato só com texto, pedindo para mandar o vídeo; false = texto + imagem. */
+  firstContactTextOnly: boolean
 }
 
 export type SettingsInput = Pick<
   Settings,
-  'senderName' | 'senderCompany' | 'signature' | 'dailySendCap' | 'minSendIntervalMinutes' | 'noResponseDays'
+  | 'senderName'
+  | 'senderCompany'
+  | 'signature'
+  | 'dailySendCap'
+  | 'minSendIntervalMinutes'
+  | 'noResponseDays'
+  | 'firstContactTextOnly'
 >
 
 export type QueueSettingsInput = Pick<
   Settings,
   'clientWindow' | 'ownerAvailability' | 'queueGenerationTime' | 'diversityMaxPct' | 'brakeRefusalPct' | 'brakeBlockCount'
+>
+
+export type MapsLimits = Pick<
+  Settings,
+  'mapsMonthlyLimitEnterprise' | 'mapsMonthlyLimitEssentials' | 'mapsMonthlyLimitDetails' | 'webSearchMonthlyLimit'
 >
 
 export async function fetchSettings(): Promise<Settings> {
@@ -69,11 +90,8 @@ export async function updateSettings(input: SettingsInput): Promise<Settings> {
   return data
 }
 
-export async function updateMapsLimit(
-  mapsMonthlyLimitEnterprise: number,
-  mapsMonthlyLimitEssentials: number,
-): Promise<Settings> {
-  const { data } = await api.put<Settings>('/api/settings/maps', { mapsMonthlyLimitEnterprise, mapsMonthlyLimitEssentials })
+export async function updateMapsLimits(limits: MapsLimits): Promise<Settings> {
+  const { data } = await api.put<Settings>('/api/settings/maps', limits)
   return data
 }
 

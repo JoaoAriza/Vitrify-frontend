@@ -61,7 +61,8 @@ describe('TemplatesManager', () => {
     await user.click(screen.getByRole('button', { name: '+ Novo template' }))
     const purpose = screen.getByLabelText('Finalidade')
     expect([...(purpose as HTMLSelectElement).options].map((o) => o.text)).toEqual([
-      'Primeiro contato',
+      'Primeiro contato com imagem',
+      'Primeiro contato só texto',
       'Envio do vídeo',
       'Benefícios após a imagem',
       'Benefícios após o vídeo',

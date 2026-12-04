@@ -4,7 +4,7 @@ import { api } from './client'
  * BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo.
  * PROPOSTA = nível e preço; tem variáveis só dela (pacote, itens, valores).
  */
-export type TemplatePurpose = 'AMOSTRA' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO' | 'PROPOSTA'
+export type TemplatePurpose = 'AMOSTRA' | 'CONVITE' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO' | 'PROPOSTA'
 
 export interface MessageTemplate {
   id: string

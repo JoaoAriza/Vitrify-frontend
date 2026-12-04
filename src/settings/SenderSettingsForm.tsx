@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -26,10 +26,22 @@ function schemaFor(hardCap: number) {
       .int('Número inteiro.')
       .min(1, 'No mínimo 1 dia.')
       .max(90, 'No máximo 90 dias.'),
+    firstContact: z.enum(['IMAGEM', 'TEXTO']),
   })
 }
 
 type Values = z.input<ReturnType<typeof schemaFor>>
+
+function valuesOf(settings: Settings): Values {
+  return {
+    senderName: settings.senderName ?? '',
+    senderCompany: settings.senderCompany ?? '',
+    dailySendCap: settings.dailySendCap,
+    minSendIntervalMinutes: settings.minSendIntervalMinutes,
+    noResponseDays: settings.noResponseDays,
+    firstContact: settings.firstContactTextOnly ? 'TEXTO' : 'IMAGEM',
+  }
+}
 
 /** Remetente ({{meuNome}}, {{minhaEmpresa}}) e a trava do primeiro contato (HANDOFF §4.8). */
 export function SenderSettingsForm({ settings }: { settings: Settings }) {
@@ -37,30 +49,19 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
   const [saved, setSaved] = useState(false)
   const form = useForm<Values, unknown, z.output<ReturnType<typeof schemaFor>>>({
     resolver: zodResolver(schemaFor(settings.hardDailyCap)),
-    defaultValues: {
-      senderName: settings.senderName ?? '',
-      senderCompany: settings.senderCompany ?? '',
-      dailySendCap: settings.dailySendCap,
-      minSendIntervalMinutes: settings.minSendIntervalMinutes,
-      noResponseDays: settings.noResponseDays,
-    },
+    defaultValues: valuesOf(settings),
   })
+  const textOnly = useWatch({ control: form.control, name: 'firstContact' }) === 'TEXTO'
 
   const save = useMutation({
-    mutationFn: (values: z.output<ReturnType<typeof schemaFor>>) =>
-      updateSettings({ ...values, signature: settings.signature }),
+    mutationFn: ({ firstContact, ...values }: z.output<ReturnType<typeof schemaFor>>) =>
+      updateSettings({ ...values, signature: settings.signature, firstContactTextOnly: firstContact === 'TEXTO' }),
     onMutate: () => setSaved(false),
     onSuccess: (updated) => {
       queryClient.setQueryData(['settings'], updated)
       queryClient.invalidateQueries({ queryKey: ['contact-preview'] })
       queryClient.invalidateQueries({ queryKey: ['queue'] })
-      form.reset({
-        senderName: updated.senderName ?? '',
-        senderCompany: updated.senderCompany ?? '',
-        dailySendCap: updated.dailySendCap,
-        minSendIntervalMinutes: updated.minSendIntervalMinutes,
-        noResponseDays: updated.noResponseDays,
-      })
+      form.reset(valuesOf(updated))
       setSaved(true)
     },
     onError: (error) => {
@@ -100,6 +101,21 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
         </label>
         <input id="senderCompany" className={forms.input} {...form.register('senderCompany')} />
         <span className={forms.hint}>Entra no lugar de {'{{minhaEmpresa}}'}.</span>
+      </div>
+      <div className={forms.field}>
+        <label className={forms.label} htmlFor="firstContact">
+          Primeiro contato
+        </label>
+        <select id="firstContact" className={forms.input} aria-describedby="firstContact-hint" {...form.register('firstContact')}>
+          <option value="IMAGEM">Texto + imagem da amostra</option>
+          <option value="TEXTO">Só texto, pedindo para mandar o vídeo</option>
+        </select>
+        <span id="firstContact-hint" className={forms.hint}>
+          {textOnly
+            ? 'Uma mensagem só, sem imagem e sem frase de benefícios. Quem disser que sim recebe o vídeo.'
+            : 'O texto, a imagem colada e, se quiser, a frase de benefícios.'}{' '}
+          Em Relatórios dá para comparar quantos responderam a cada jeito.
+        </span>
       </div>
       <div className={forms.field}>
         <label className={forms.label} htmlFor="dailySendCap">

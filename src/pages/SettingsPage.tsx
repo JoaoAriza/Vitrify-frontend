@@ -36,7 +36,7 @@ export function SettingsPage() {
         </div>
 
         <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Cota do Google</h2>
+          <h2 className={styles.cardTitle}>Limites de consulta</h2>
           {settings.data && <MapsLimitForm settings={settings.data} />}
         </div>
 
