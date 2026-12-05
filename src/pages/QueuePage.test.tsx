@@ -61,6 +61,7 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     windowOpen: true,
     windowClosesAt: '2026-12-02T14:30:00Z',
     windowOpensAt: null,
+    openingHours: true,
     blockers: [],
     contactId: null,
     undoUntil: null,
@@ -101,6 +102,7 @@ const B = item({
   windowOpen: false,
   windowClosesAt: null,
   windowOpensAt: '2026-12-02T17:00:00Z',
+  openingHours: false,
 })
 
 function renderPage() {
@@ -127,6 +129,8 @@ describe('QueuePage', () => {
     expect(waiting.getByText('Adiado 1×')).toBeInTheDocument()
     // 17:00Z = 14:00 em São Paulo (com o dia da semana se não for hoje no relógio da máquina).
     expect(waiting.getByText(/^Janela abre (\S+ )?14:00$/)).toBeInTheDocument()
+    // Só a Barbearia B não tem horário no cadastro: a janela dela é a padrão, e a tela avisa.
+    expect(waiting.getAllByText(/sem horário no cadastro: janela padrão/)).toHaveLength(1)
   })
 
   it('abrir WhatsApp: copia o PNG, abre a aba, registra no backend e oferece desfazer', async () => {

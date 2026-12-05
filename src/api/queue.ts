@@ -31,6 +31,8 @@ export interface QueueItem {
   windowClosesAt: string | null
   /** Fechada: a próxima abertura (null = nenhuma na próxima semana). */
   windowOpensAt: string | null
+  /** A janela é o horário de funcionamento do cadastro (false = a janela padrão das Configurações). */
+  openingHours: boolean
   /** O que impede este cliente (além do limite e do intervalo do dia). */
   blockers: string[]
   contactId: string | null

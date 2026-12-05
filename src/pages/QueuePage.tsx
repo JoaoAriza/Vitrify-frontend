@@ -382,6 +382,7 @@ function ItemSummary({
         {item.category} · {item.city} · {LOCALE_LABELS[item.locale] ?? item.locale} ·{' '}
         <span className={item.windowOpen ? styles.open : undefined}>{windowLabel(item, ownerTimeZone, new Date(now))}</span>
         {item.clientTimeZone !== ownerTimeZone && ` (fuso dele: ${item.clientTimeZone})`}
+        {!item.openingHours && ' · sem horário no cadastro: janela padrão'}
       </span>
       {item.blockers.length > 0 && (
         <ul className={styles.blockers} aria-label={`O que impede o envio para ${item.businessName}`}>

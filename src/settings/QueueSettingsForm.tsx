@@ -126,7 +126,10 @@ export function QueueSettingsForm({ settings }: { settings: Settings }) {
       )}
 
       <fieldset className={styles.group}>
-        <legend className={forms.label}>Janela do cliente (no fuso de cada cliente)</legend>
+        <legend className={forms.label}>Janela padrão do cliente (no fuso de cada cliente)</legend>
+        <span className={forms.hint}>
+          Quem tem horário de funcionamento no cadastro recebe enquanto está aberto. Esta janela vale para quem não tem.
+        </span>
         <Days name="clientDays" value={values.clientDays} onChange={(d) => set('clientDays', d)} error={errors.clientDays} />
         <Slots name="Janela do cliente" value={values.clientSlots} onChange={(s) => set('clientSlots', s)} error={errors.clientSlots} />
       </fieldset>
