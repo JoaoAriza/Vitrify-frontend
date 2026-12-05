@@ -273,7 +273,8 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
       {v.result === 'SEM_WHATSAPP' && (
         <p className={forms.hint}>
           O número não tem WhatsApp e a mensagem não saiu. O telefone fica marcado sem WhatsApp, e este envio não conta
-          como resposta nem como recusa nos relatórios e no freio da fila.
+          como resposta nem como recusa nos relatórios e no freio da fila. Se foi hoje, a vaga do dia volta: “Completar
+          fila” traz mais um.
         </p>
       )}
 
