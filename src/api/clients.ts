@@ -205,6 +205,8 @@ export interface ClientSummary {
   whatsappEnabled: boolean
   hasPhoto: boolean
   status: ClientStatus
+  /** Desde quando está nesse status: a data do que levou a ele (vitrine, envio, resultado…). */
+  statusSince: string
   updatedAt: string
 }
 
@@ -251,6 +253,9 @@ export interface ClientPayload {
 export interface ClientListParams {
   q?: string
   status?: ClientStatus | ''
+  /** No status atual desde [since, until), instantes ISO-8601. */
+  since?: string
+  until?: string
   page?: number
   size?: number
 }
@@ -265,6 +270,8 @@ export async function listClients(params: ClientListParams): Promise<Page<Client
     params: {
       q: params.q || undefined,
       status: params.status || undefined,
+      since: params.since || undefined,
+      until: params.until || undefined,
       page: params.page ?? 0,
       size: params.size ?? 20,
     },
