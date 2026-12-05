@@ -80,6 +80,7 @@ export const STATUS_LABELS: Record<ClientStatus, string> = {
   FECHADO: 'Fechado',
   RECUSOU: 'Recusou',
   SEM_RESPOSTA: 'Sem resposta',
+  SEM_WHATSAPP: 'WhatsApp não disponível',
 }
 
 export const PHONE_TYPE_LABELS: Record<string, string> = {

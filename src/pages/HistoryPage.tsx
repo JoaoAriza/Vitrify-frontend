@@ -22,6 +22,7 @@ const AFTER_CONTACT: ClientStatus[] = [
   'FECHADO',
   'RECUSOU',
   'SEM_RESPOSTA',
+  'SEM_WHATSAPP',
 ]
 
 const DAY = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })

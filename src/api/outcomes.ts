@@ -1,7 +1,7 @@
 import { api } from './client'
 import type { ClientStatus, TemplateCode } from './clients'
 
-export type OutcomeResult = 'AMOSTRA_ACEITA' | 'FECHADO' | 'RECUSOU' | 'SEM_RESPOSTA'
+export type OutcomeResult = 'AMOSTRA_ACEITA' | 'FECHADO' | 'RECUSOU' | 'SEM_RESPOSTA' | 'SEM_WHATSAPP'
 export type RefusalReason =
   | 'JA_TEM_SITE'
   | 'PRECO'

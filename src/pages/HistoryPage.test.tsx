@@ -99,6 +99,27 @@ describe('HistoryPage', () => {
     expect(await screen.findByText('Resultado registrado: recusou.')).toBeInTheDocument()
   })
 
+  it('WhatsApp não disponível: sem motivo nem modelo, e explica o que acontece', async () => {
+    vi.mocked(registerOutcome).mockResolvedValue({ id: 'o1', result: 'SEM_WHATSAPP' } as Awaited<ReturnType<typeof registerOutcome>>)
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByLabelText('WhatsApp não disponível'))
+    expect(screen.queryByLabelText('Motivo da recusa')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Modelo escolhido pelo cliente')).not.toBeInTheDocument()
+    expect(screen.getByText(/não conta como resposta nem como recusa/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Registrar resultado' }))
+
+    expect(registerOutcome).toHaveBeenCalledWith('c1', expect.objectContaining({
+      result: 'SEM_WHATSAPP',
+      refusalReason: null,
+      refusalNote: null,
+      chosenTemplate: null,
+      addToDoNotContact: false,
+    }))
+    expect(await screen.findByText('Resultado registrado: WhatsApp não disponível.')).toBeInTheDocument()
+  })
+
   it('fechou manda nível, valor, mensalidade, moeda e modelo escolhido', async () => {
     vi.mocked(registerOutcome).mockResolvedValue({ id: 'o1', result: 'FECHADO' } as Awaited<ReturnType<typeof registerOutcome>>)
     const user = userEvent.setup()

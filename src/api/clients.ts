@@ -12,6 +12,7 @@ export type ClientStatus =
   | 'FECHADO'
   | 'RECUSOU'
   | 'SEM_RESPOSTA'
+  | 'SEM_WHATSAPP'
 
 export type ClientSource = 'MAPS' | 'MANUAL'
 export type TemplateCode = 'classico' | 'moderno' | 'minimal'

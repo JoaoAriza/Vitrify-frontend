@@ -13,10 +13,11 @@ import styles from './Outcome.module.css'
 
 type Result = OutcomeInput['result']
 
-const RESULTS: { value: Result; label: string }[] = [
-  { value: 'AMOSTRA_ACEITA', label: 'Amostra aceita' },
-  { value: 'FECHADO', label: 'Fechou' },
-  { value: 'RECUSOU', label: 'Recusou' },
+const RESULTS: { value: Result; label: string; saved: string }[] = [
+  { value: 'AMOSTRA_ACEITA', label: 'Amostra aceita', saved: 'amostra aceita' },
+  { value: 'FECHADO', label: 'Fechou', saved: 'fechou' },
+  { value: 'RECUSOU', label: 'Recusou', saved: 'recusou' },
+  { value: 'SEM_WHATSAPP', label: 'WhatsApp não disponível', saved: 'WhatsApp não disponível' },
 ]
 
 interface Values {
@@ -48,10 +49,15 @@ const EMPTY: Values = {
   addToDoNotContact: false,
 }
 
+/** O cliente viu a amostra: dá para dizer qual modelo ele escolheu. */
+function withTemplate(result: Result): boolean {
+  return result === 'AMOSTRA_ACEITA' || result === 'FECHADO'
+}
+
 /**
  * Registrar resultado (HANDOFF §4.6): amostra aceita (libera o vídeo), fechou (nível, criação,
- * mensalidade e modelo escolhido, começando pela última proposta) ou recusou (motivo; "bloqueou
- * ou denunciou" sugere a lista não contatar).
+ * mensalidade e modelo escolhido, começando pela última proposta), recusou (motivo; "bloqueou
+ * ou denunciou" sugere a lista não contatar) ou WhatsApp não disponível (a mensagem não saiu).
  */
 export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: () => void }) {
   const [v, setV] = useState<Values>(EMPTY)
@@ -84,7 +90,7 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
         dealValue: values.result === 'FECHADO' && deal.dealValue !== '' ? Number(deal.dealValue) : null,
         monthlyValue: values.result === 'FECHADO' && deal.monthlyValue !== '' ? Number(deal.monthlyValue) : null,
         currency: values.result === 'FECHADO' ? deal.currency.trim() || null : null,
-        chosenTemplate: values.result !== 'RECUSOU' && values.chosenTemplate ? values.chosenTemplate : null,
+        chosenTemplate: withTemplate(values.result) && values.chosenTemplate ? values.chosenTemplate : null,
         notes: values.notes.trim() || null,
         addToDoNotContact: values.result === 'RECUSOU' && values.addToDoNotContact,
       }),
@@ -94,7 +100,7 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
       setSaved(null)
     },
     onSuccess: () => {
-      setSaved(`Resultado registrado: ${RESULTS.find((r) => r.value === v.result)!.label.toLowerCase()}.`)
+      setSaved(`Resultado registrado: ${RESULTS.find((r) => r.value === v.result)!.saved}.`)
       setV(EMPTY)
       onSaved()
     },
@@ -242,7 +248,7 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
           </>
         )}
 
-        {v.result !== 'RECUSOU' && (
+        {withTemplate(v.result) && (
           <div className={forms.field}>
             <label className={forms.label} htmlFor="chosenTemplate">
               Modelo escolhido pelo cliente
@@ -263,6 +269,13 @@ export function OutcomeForm({ clientId, onSaved }: { clientId: string; onSaved: 
           </div>
         )}
       </div>
+
+      {v.result === 'SEM_WHATSAPP' && (
+        <p className={forms.hint}>
+          O número não tem WhatsApp e a mensagem não saiu. O telefone fica marcado sem WhatsApp, e este envio não conta
+          como resposta nem como recusa nos relatórios e no freio da fila.
+        </p>
+      )}
 
       {v.result === 'FECHADO' && last && (
         <p className={forms.hint}>
