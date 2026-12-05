@@ -109,7 +109,8 @@ export function ClientsPage() {
                     </td>
                     <td>
                       {client.phoneInternational}
-                      {!client.whatsappEnabled && (
+                      {/* Com o status "WhatsApp não disponível" a etiqueta repetiria a mesma coisa. */}
+                      {!client.whatsappEnabled && client.status !== 'SEM_WHATSAPP' && (
                         <span className={styles.noWhatsapp} title="Sem WhatsApp">
                           sem WhatsApp
                         </span>
