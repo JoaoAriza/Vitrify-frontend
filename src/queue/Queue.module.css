@@ -18,6 +18,13 @@
   color: var(--color-text-muted);
 }
 
+/* Janela estreita: no topo fica só "Enviados hoje 7/20"; o resto está na Fila do dia. */
+@media (max-width: 760px) {
+  .badgeDetail {
+    display: none;
+  }
+}
+
 .badgeReleased {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 1px var(--color-primary);

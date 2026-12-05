@@ -1,56 +1,76 @@
 .shell {
+  --header-h: 56px;
+  --side-w: 60px;
+  --side-open: 208px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
+/* Com o topo fixo, o que a página rola até (erro de formulário, âncora) não fica embaixo dele. */
+:global(html) {
+  scroll-padding-top: 72px;
+}
+
+/* Topo fixo: continua à vista quando a página desce. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-5);
-  padding: var(--space-3) var(--space-5);
+  gap: var(--space-5);
+  height: var(--header-h);
+  padding: 0 var(--space-5);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
+/* A logo volta para o topo da página. */
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
   font-weight: 700;
   font-size: 1.125rem;
   color: var(--color-text);
-  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-.nav {
+.brand:hover {
+  background: var(--color-bg);
+}
+
+.tools {
   display: flex;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: auto;
 }
 
-.navLink {
+.topLink {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.navLink:hover {
+.topLink:hover {
   color: var(--color-text);
 }
 
-.navLinkActive {
+.topLinkActive {
   color: var(--color-text);
   background: var(--color-bg);
   font-weight: 600;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto;
 }
 
 .email {
@@ -77,15 +97,111 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
 }
 
+.body {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+}
+
+/*
+ * Menu lateral: só os ícones. Com o mouse em cima (ou navegando com o Tab), abre por cima da
+ * página com os nomes; a página não muda de lugar.
+ */
+.side {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 20;
+  flex: none;
+  width: var(--side-w);
+  height: calc(100vh - var(--header-h));
+}
+
+.sidePanel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: var(--side-w);
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  overflow: hidden;
+  list-style: none;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  transition:
+    width 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.sideLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  /* Fechado, o ícone (20 px) fica no meio dos 44 px que sobram dentro do menu. */
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sideLink:hover {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.sideLinkActive {
+  color: var(--color-primary);
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.sideIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+.sideLabel {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.side:hover .sidePanel,
+.side:has(:focus-visible) .sidePanel {
+  width: var(--side-open);
+  box-shadow: 8px 0 24px rgb(0 0 0 / 0.25);
+}
+
+.side:hover .sideLabel,
+.side:has(:focus-visible) .sideLabel {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidePanel,
+  .sideLabel {
+    transition: none;
+  }
+}
+
 .main {
   flex: 1;
-  width: 100%;
+  min-width: 0;
   max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-5);
 }
 
-/* Tela estreita: o e-mail sai do cabeçalho (o "Sair" fica) e o espaçamento lateral encolhe. */
+/* Janela estreita: o e-mail sai do topo antes de empurrar o "Sair" para fora. */
+@media (max-width: 900px) {
+  .email {
+    display: none;
+  }
+}
+
+/* Tela de celular: o espaçamento lateral também encolhe. */
 @media (max-width: 600px) {
   .header,
   .banner,
@@ -94,7 +210,11 @@
     padding-right: var(--space-4);
   }
 
-  .email {
-    display: none;
+  .header {
+    gap: var(--space-3);
+  }
+
+  .tools {
+    gap: var(--space-2);
   }
 }
