@@ -60,6 +60,8 @@ export interface ClientFormValues {
   galleryVideosEnabled: boolean
   testimonials: Array<{ text: string; author: string; rating: number }>
   legalInfo: string
+  /** null = cadastro novo em que a caixa não foi tocada: o backend decide pelo ramo. */
+  servesAtCustomer: boolean | null
 }
 
 /** O textarea da composição → a lista, sem linhas vazias. */
@@ -151,6 +153,7 @@ export const clientFormSchema = z.object({
     )
     .max(TESTIMONIALS_MAX, `No máximo ${TESTIMONIALS_MAX} depoimentos.`),
   legalInfo: z.string().max(300, 'No máximo 300 caracteres.'),
+  servesAtCustomer: z.boolean().nullable(),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -190,6 +193,7 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     galleryVideosEnabled: false,
     testimonials: [],
     legalInfo: '',
+    servesAtCustomer: null,
   }
 }
 
@@ -245,6 +249,7 @@ export function clientToForm(client: Client): ClientFormValues {
     galleryVideosEnabled: client.galleryVideosEnabled ?? false,
     testimonials: (client.testimonials ?? []).map((t) => ({ text: t.text, author: t.author, rating: t.rating })),
     legalInfo: client.legalInfo ?? '',
+    servesAtCustomer: client.servesAtCustomer ?? false,
   }
 }
 
@@ -293,6 +298,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     galleryVideosEnabled: values.galleryVideosEnabled,
     testimonials: values.testimonials.map((t) => ({ text: t.text.trim(), author: t.author.trim(), rating: t.rating })),
     legalInfo: orNull(values.legalInfo),
+    servesAtCustomer: values.servesAtCustomer,
   }
 }
 

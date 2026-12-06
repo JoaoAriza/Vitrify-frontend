@@ -182,6 +182,14 @@ export function ClientForm({
               <input id="address" className={forms.input} {...register('address')} />
             </Field>
           </div>
+          <label className={forms.checkbox}>
+            <input type="checkbox" {...register('servesAtCustomer')} /> Atende no endereço do cliente (vai até ele e
+            não recebe ninguém no local)
+          </label>
+          <p className={forms.hint}>
+            A vitrine diz “vamos até você” em vez de “venha nos visitar” e não mostra estacionamento, acessibilidade
+            nem ambiente. Eletricista e encanador: no cadastro novo, se você não mexer, já sai marcado.
+          </p>
         </fieldset>
 
         <fieldset className={styles.section}>

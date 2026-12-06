@@ -141,8 +141,22 @@ describe('ClientForm', () => {
       locale: null,
       timeZone: null,
       openingHours: null,
+      servesAtCustomer: null,
     })
     expect(payload.theme.primary).toBe('#0f766e')
+  })
+
+  it('a caixa "atende no endereço do cliente" vai marcada quando marcada', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit)
+
+    await fillRequired(user)
+    await user.click(screen.getByRole('checkbox', { name: /Atende no endereço do cliente/ }))
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).servesAtCustomer).toBe(true)
   })
 
   it('"colar lista" do cardápio vira itens com nome e preço', async () => {

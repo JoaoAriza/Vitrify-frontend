@@ -192,6 +192,8 @@ export interface Client {
   testimonials: Testimonial[]
   /** Razão social, CNPJ/NIF/VAT, registro: no rodapé e no aviso de privacidade da vitrine. */
   legalInfo: string | null
+  /** Vai até o cliente e não recebe ninguém no local (eletricista, encanador…). */
+  servesAtCustomer: boolean
 }
 
 export interface ClientSummary {
@@ -248,6 +250,8 @@ export interface ClientPayload {
   galleryVideosEnabled: boolean
   testimonials: Testimonial[]
   legalInfo: string | null
+  /** null = o backend decide pelo ramo (eletricista e encanador vão até o cliente). */
+  servesAtCustomer: boolean | null
 }
 
 export interface ClientListParams {
