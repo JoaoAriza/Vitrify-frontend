@@ -17,6 +17,8 @@ const SETTINGS = {
   detailsHardLimit: 900,
   webSearchMonthlyLimit: 900,
   webSearchHardLimit: 900,
+  exaMonthlyLimit: 2000,
+  exaHardLimit: 2000,
 } as Settings
 
 function renderForm() {
@@ -48,6 +50,25 @@ describe('MapsLimitForm', () => {
       mapsMonthlyLimitEssentials: 100,
       mapsMonthlyLimitDetails: 0,
       webSearchMonthlyLimit: 900,
+      exaMonthlyLimit: 2000,
+    })
+  })
+
+  it('a Exa, reserva da Tavily, tem o seu limite e o seu teto do .env', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const exa = screen.getByLabelText('Verificações pela Exa (reserva) por mês')
+    expect(exa).toHaveAttribute('max', '2000')
+    expect(screen.getByText(/O teto daqui é 2\.000 \(EXA_MONTHLY_LIMIT no \.env\)/)).toBeInTheDocument()
+    await user.clear(exa)
+    await user.type(exa, '0')
+    await user.click(screen.getByRole('button', { name: 'Salvar limites' }))
+
+    expect(await screen.findByText('Limites salvos.')).toBeInTheDocument()
+    expect(vi.mocked(updateMapsLimits).mock.calls[0][0]).toMatchObject({
+      webSearchMonthlyLimit: 900,
+      exaMonthlyLimit: 0,
     })
   })
 

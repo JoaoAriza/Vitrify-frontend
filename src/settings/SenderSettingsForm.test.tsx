@@ -33,6 +33,8 @@ const SETTINGS: Settings = {
   detailsHardLimit: 900,
   webSearchMonthlyLimit: 900,
   webSearchHardLimit: 900,
+  exaMonthlyLimit: 2000,
+  exaHardLimit: 2000,
   noResponseDays: 7,
   firstContactTextOnly: false,
 }

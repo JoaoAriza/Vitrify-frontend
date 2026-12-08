@@ -89,6 +89,11 @@ describe('SearchesPage', () => {
       webFreeTier: 1000,
       webLimit: 900,
       webState: 'ON',
+      exaUsed: 0,
+      exaFreeTier: 2000,
+      exaLimit: 2000,
+      exaConfigured: false,
+      webVia: 'TAVILY',
     })
     vi.mocked(createSearch).mockReset()
     vi.mocked(estimateSearch).mockReset()
@@ -224,6 +229,11 @@ describe('SearchesPage', () => {
       webFreeTier: 1000,
       webLimit: 900,
       webState: 'NO_KEY',
+      exaUsed: 0,
+      exaFreeTier: 2000,
+      exaLimit: 2000,
+      exaConfigured: false,
+      webVia: null,
     })
     vi.mocked(estimateSearch)
       .mockRejectedValueOnce(httpError(409, { detail: 'O Google não encontrou esta cidade.' }))

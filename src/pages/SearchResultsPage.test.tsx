@@ -52,7 +52,17 @@ const SEARCH: Search = {
   cellsSplit: 0,
   outsideCity: 0,
   outsideCities: [],
-  webCheck: { state: 'ON', running: false, checked: 0, pending: 0, sites: 0, toConfirm: 0, error: null },
+  webCheck: {
+    state: 'ON',
+    running: false,
+    checked: 0,
+    pending: 0,
+    sites: 0,
+    toConfirm: 0,
+    error: null,
+    byExa: 0,
+    via: 'TAVILY',
+  },
 }
 
 const CHECK = SEARCH.webCheck!
@@ -281,6 +291,22 @@ describe('SearchResultsPage', () => {
       { timeout: 4000 },
     )
     expect(vi.mocked(fetchResults).mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('com a Tavily sem créditos, diz que a verificação segue pela Exa e quantos ela fez', async () => {
+    vi.mocked(getSearch)
+      .mockResolvedValueOnce({ ...SEARCH, webCheck: { ...CHECK, running: true, checked: 1, pending: 2, via: 'EXA' } })
+      .mockResolvedValue({ ...SEARCH, webCheck: { ...CHECK, checked: 2, pending: 1, byExa: 1, via: 'EXA' } })
+    renderPage()
+
+    expect(
+      await screen.findByText(/1 de 3 · pela Exa \(a Tavily está sem créditos ou no limite\)/),
+    ).toBeInTheDocument()
+    await waitFor(
+      () => expect(screen.getByText(/Na web: 2 verificado/)).toHaveTextContent(/^Na web: 2 verificado\(s\) \(1 pela Exa, a reserva\)/),
+      { timeout: 4000 },
+    )
+    expect(screen.getByText(/Usa 1 verificação por resultado, às vezes 2, pela Exa \(a reserva\)\./)).toBeInTheDocument()
   })
 
   it('site achado na web aparece na coluna Website; o duvidoso espera o "É dele"', async () => {
