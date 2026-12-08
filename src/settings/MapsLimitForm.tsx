@@ -41,7 +41,14 @@ const FIELDS: LimitField[] = [
     label: 'Verificações na web por mês',
     hardLimit: 'webSearchHardLimit',
     env: 'WEB_SEARCH_MONTHLY_LIMIT',
-    hint: 'Uma por resultado que parece não ter site (às vezes duas), depois de cada busca. Com 0, não verifica. É pela Tavily, que dá 1.000 por mês grátis, sem cartão.',
+    hint: 'Uma por resultado que parece não ter site (às vezes duas), depois de cada busca. É pela Tavily, que dá 1.000 por mês grátis, sem cartão. Com 0, não usa a Tavily; para não verificar nada, ponha 0 também na Exa.',
+  },
+  {
+    name: 'exaMonthlyLimit',
+    label: 'Verificações pela Exa (reserva) por mês',
+    hardLimit: 'exaHardLimit',
+    env: 'EXA_MONTHLY_LIMIT',
+    hint: 'Quando a Tavily diz que os créditos acabaram ou chega ao limite acima, as verificações seguem pela Exa, que dá US$ 10 por mês grátis (umas 2.000), sem cartão. Só vale com a EXA_API_KEY no .env. Com 0, fica sem reserva.',
   },
 ]
 

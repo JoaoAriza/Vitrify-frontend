@@ -80,8 +80,11 @@ export interface Search {
   webCheck: WebCheckProgress | null
 }
 
-/** NO_KEY = falta a TAVILY_API_KEY no .env; OFF = limite 0 em Configurações. */
+/** NO_KEY = faltam as chaves no .env (TAVILY_API_KEY e EXA_API_KEY); OFF = limite 0 em Configurações. */
 export type WebCheckState = 'NO_KEY' | 'OFF' | 'ON'
+
+/** Quem responde a verificação na web: a Tavily e, quando ela está sem créditos ou no limite, a Exa. */
+export type WebProvider = 'TAVILY' | 'EXA'
 
 /** Verificação na web: site e redes de quem não os ligou à ficha do Maps. */
 export interface WebCheckProgress {
@@ -96,6 +99,10 @@ export interface WebCheckProgress {
   toConfirm: number
   /** Por que parou (chave, créditos, limite, rede). */
   error: string | null
+  /** Verificados pela Exa, a reserva da Tavily. */
+  byExa: number
+  /** Quem responde a próxima verificação (null = desligada). */
+  via: WebProvider | null
 }
 
 /** sure = a página tem o telefone ou a cidade dele; senão, é para conferir. */
@@ -181,6 +188,13 @@ export interface MapsUsage {
   webFreeTier: number
   webLimit: number
   webState: WebCheckState
+  /** Exa, a reserva da Tavily: entra quando os créditos dela acabam ou ela chega ao limite local. */
+  exaUsed: number
+  exaFreeTier: number
+  exaLimit: number
+  exaConfigured: boolean
+  /** Quem responde a próxima verificação (null = desligada). */
+  webVia: WebProvider | null
 }
 
 export const USAGE_KEY = ['usage', 'maps'] as const

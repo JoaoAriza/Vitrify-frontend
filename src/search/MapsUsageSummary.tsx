@@ -39,8 +39,14 @@ export function MapsUsageSummary() {
       </p>
       {u.webState === 'ON' && (
         <p className={forms.hint} style={{ margin: 0 }}>
-          Verificação na web: {u.webUsed.toLocaleString('pt-BR')} / {u.webFreeTier.toLocaleString('pt-BR')} grátis
-          (limite local {u.webLimit.toLocaleString('pt-BR')})
+          Verificação na web (Tavily): {u.webUsed.toLocaleString('pt-BR')} / {u.webFreeTier.toLocaleString('pt-BR')}{' '}
+          grátis (limite local {u.webLimit.toLocaleString('pt-BR')})
+        </p>
+      )}
+      {u.webState === 'ON' && u.exaConfigured && (
+        <p className={forms.hint} style={{ margin: 0 }}>
+          Reserva (Exa): {u.exaUsed.toLocaleString('pt-BR')} / {u.exaFreeTier.toLocaleString('pt-BR')} grátis (limite
+          local {u.exaLimit.toLocaleString('pt-BR')}){u.webVia === 'EXA' && ' · em uso agora'}
         </p>
       )}
       {!u.keyConfigured && (

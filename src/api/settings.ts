@@ -49,10 +49,14 @@ export interface Settings {
   mapsMonthlyLimitDetails: number
   /** Teto do .env (MAPS_MONTHLY_LIMIT_DETAILS). */
   detailsHardLimit: number
-  /** Limite local de verificações na web por mês (0 = não verificar). */
+  /** Limite local de verificações na web pela Tavily por mês (0 = não usa a Tavily). */
   webSearchMonthlyLimit: number
   /** Teto do .env (WEB_SEARCH_MONTHLY_LIMIT). */
   webSearchHardLimit: number
+  /** Limite local da Exa, a reserva da Tavily, por mês (0 = sem reserva). */
+  exaMonthlyLimit: number
+  /** Teto do .env (EXA_MONTHLY_LIMIT). */
+  exaHardLimit: number
   /** Dias sem atualização até o cliente virar "sem resposta". */
   noResponseDays: number
   /** Primeiro contato só com texto, pedindo para mandar o vídeo; false = texto + imagem. */
@@ -77,7 +81,11 @@ export type QueueSettingsInput = Pick<
 
 export type MapsLimits = Pick<
   Settings,
-  'mapsMonthlyLimitEnterprise' | 'mapsMonthlyLimitEssentials' | 'mapsMonthlyLimitDetails' | 'webSearchMonthlyLimit'
+  | 'mapsMonthlyLimitEnterprise'
+  | 'mapsMonthlyLimitEssentials'
+  | 'mapsMonthlyLimitDetails'
+  | 'webSearchMonthlyLimit'
+  | 'exaMonthlyLimit'
 >
 
 export async function fetchSettings(): Promise<Settings> {
