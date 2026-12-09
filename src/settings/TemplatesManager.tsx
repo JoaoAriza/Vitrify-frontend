@@ -19,9 +19,10 @@ import styles from './TemplatesManager.module.css'
 const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
   AMOSTRA: 'Primeiro contato com imagem',
   CONVITE: 'Primeiro contato só texto',
-  VIDEO: 'Envio do vídeo',
-  BENEFICIOS_AMOSTRA: 'Benefícios após a imagem',
-  BENEFICIOS_VIDEO: 'Benefícios após o vídeo',
+  AMOSTRA_VIDEO: 'Primeiro contato com vídeo',
+  VIDEO: 'Envio do vídeo (depois do aceite)',
+  BENEFICIOS_AMOSTRA: 'Benefícios após o primeiro contato (imagem ou vídeo)',
+  BENEFICIOS_VIDEO: 'Benefícios após o vídeo do aceite',
   PROPOSTA: 'Proposta',
 }
 

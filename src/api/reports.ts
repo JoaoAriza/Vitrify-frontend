@@ -44,7 +44,7 @@ export interface FunnelStep {
   count: number
 }
 
-/** message = de que jeito saiu o primeiro contato: "TEXTO" ou "IMAGEM". */
+/** message = de que jeito saiu o primeiro contato: "IMAGEM", "TEXTO" ou "VIDEO". */
 export type Dimension = 'country' | 'city' | 'category' | 'template' | 'message'
 
 export interface DimensionRow {

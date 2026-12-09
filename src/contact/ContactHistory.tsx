@@ -19,7 +19,8 @@ export function ContactHistory({ contacts }: { contacts: ContactRecord[] }) {
               <div className={styles.historyHeader}>
                 <strong>{KIND_LABELS[c.kind]}</strong>
                 <span className={forms.hint}>
-                  {c.textOnly && 'só texto · '}
+                  {c.firstContactMode === 'TEXTO' && 'só texto · '}
+                  {c.firstContactMode === 'VIDEO' && 'com vídeo · '}
                   {formatDateTime(c.sentAt)} · {LOCALE_LABELS[c.locale] ?? c.locale}
                 </span>
                 {c.undone && <span className={styles.tag}>desfeito</span>}

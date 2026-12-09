@@ -1,5 +1,8 @@
 import { api } from './client'
 
+/** IMAGEM = texto + imagem (o padrão); TEXTO = só texto, pedindo para mandar o vídeo; VIDEO = texto + vídeo. */
+export type FirstContactMode = 'IMAGEM' | 'TEXTO' | 'VIDEO'
+
 /** Dias como no backend: MON…SUN. */
 export type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 
@@ -59,8 +62,8 @@ export interface Settings {
   exaHardLimit: number
   /** Dias sem atualização até o cliente virar "sem resposta". */
   noResponseDays: number
-  /** Primeiro contato só com texto, pedindo para mandar o vídeo; false = texto + imagem. */
-  firstContactTextOnly: boolean
+  /** De que jeito sai o primeiro contato (cada envio guarda o seu, para o relatório comparar). */
+  firstContactMode: FirstContactMode
 }
 
 export type SettingsInput = Pick<
@@ -71,7 +74,7 @@ export type SettingsInput = Pick<
   | 'dailySendCap'
   | 'minSendIntervalMinutes'
   | 'noResponseDays'
-  | 'firstContactTextOnly'
+  | 'firstContactMode'
 >
 
 export type QueueSettingsInput = Pick<

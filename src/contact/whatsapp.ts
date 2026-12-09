@@ -40,3 +40,28 @@ export function sendTabTo(tab: Window | null, url: string): boolean {
   tab.location.href = url
   return true
 }
+
+/**
+ * Baixa um arquivo pelo link (o envio.mp4): o navegador não põe vídeo na área de transferência,
+ * então eu anexo o arquivo baixado na conversa. Roda dentro do clique, como pede o navegador.
+ */
+export function downloadFile(url: string, filename: string): void {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+/** O nome do arquivo do vídeo: o do cliente, sem acento nem símbolo ("padaria-da-vila-video.mp4"). */
+export function videoFileName(businessName: string): string {
+  const slug =
+    businessName
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'cliente'
+  return `${slug}-video.mp4`
+}

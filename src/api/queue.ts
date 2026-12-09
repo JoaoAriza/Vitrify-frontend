@@ -1,4 +1,5 @@
 import { api } from './client'
+import type { FirstContactMode } from './settings'
 
 export type QueueStatus = 'GERADA' | 'EM_ANDAMENTO' | 'PAUSADA' | 'FECHADA'
 export type QueueItemStatus = 'NA_FILA' | 'LIBERADO' | 'ENVIADO' | 'PULADO' | 'ADIADO'
@@ -24,8 +25,12 @@ export interface QueueItem {
   /** O texto que vai sair (pendentes) ou que saiu (enviados). */
   message: string | null
   showcaseId: string | null
-  /** A imagem que vai junto (null quando vai só texto). */
+  /** A imagem que vai junto (só no primeiro contato com imagem). */
   pngUrl: string | null
+  /** O vídeo que vai junto (só no primeiro contato com vídeo, e com ele pronto). */
+  videoUrl: string | null
+  /** A miniatura desse vídeo. */
+  videoPosterUrl: string | null
   /** A janela do cliente está aberta agora (e eu disponível). */
   windowOpen: boolean
   windowClosesAt: string | null
@@ -33,14 +38,14 @@ export interface QueueItem {
   windowOpensAt: string | null
   /** A janela é o horário de funcionamento do cadastro (false = a janela padrão das Configurações). */
   openingHours: boolean
-  /** O que impede este cliente (além do limite e do intervalo do dia). */
+  /** O que impede este cliente (além do limite e do intervalo do dia); com vídeo, também ele não estar pronto. */
   blockers: string[]
   contactId: string | null
   undoUntil: string | null
-  /** Frase de benefícios para depois da imagem (null sem template ou só texto). */
+  /** Frase de benefícios para depois da imagem ou do vídeo (null sem template ou só texto). */
   followUp: string | null
-  /** Primeiro contato sem imagem: a mensagem pede para mandar o vídeo. */
-  textOnly: boolean
+  /** De que jeito sai (ou saiu) o primeiro contato. */
+  firstContactMode: FirstContactMode | null
 }
 
 /** Adiado 3 vezes: só volta se eu fixar. */
@@ -78,12 +83,14 @@ export interface QueueOpened {
   itemId: string
   waUrl: string
   pngUrl: string | null
+  /** Primeiro contato com vídeo: o envio.mp4, para baixar e anexar na conversa. */
+  videoUrl: string | null
   message: string
   locale: string
   sentAt: string
   undoUntil: string
   followUp: string | null
-  textOnly: boolean
+  firstContactMode: FirstContactMode | null
 }
 
 export const QUEUE_KEY = ['queue', 'today'] as const

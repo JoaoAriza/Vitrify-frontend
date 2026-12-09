@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
-import { updateSettings, type Settings } from '../api/settings'
+import { updateSettings, type FirstContactMode, type Settings } from '../api/settings'
 import forms from '../styles/forms.module.css'
 
 function schemaFor(hardCap: number) {
@@ -26,11 +26,18 @@ function schemaFor(hardCap: number) {
       .int('Número inteiro.')
       .min(1, 'No mínimo 1 dia.')
       .max(90, 'No máximo 90 dias.'),
-    firstContact: z.enum(['IMAGEM', 'TEXTO']),
+    firstContact: z.enum(['IMAGEM', 'TEXTO', 'VIDEO']),
   })
 }
 
 type Values = z.input<ReturnType<typeof schemaFor>>
+
+const FIRST_CONTACT_HINTS: Record<FirstContactMode, string> = {
+  IMAGEM: 'O texto, a imagem colada e, se quiser, a frase de benefícios.',
+  TEXTO: 'Uma mensagem só, sem imagem e sem frase de benefícios. Quem disser que sim recebe o vídeo.',
+  VIDEO:
+    'O texto, o vídeo do site anexado e, se quiser, a frase de benefícios. A Fila gera o vídeo de cada um que entra nela (um por vez, alguns minutos cada) e só libera o envio com ele pronto.',
+}
 
 function valuesOf(settings: Settings): Values {
   return {
@@ -39,7 +46,7 @@ function valuesOf(settings: Settings): Values {
     dailySendCap: settings.dailySendCap,
     minSendIntervalMinutes: settings.minSendIntervalMinutes,
     noResponseDays: settings.noResponseDays,
-    firstContact: settings.firstContactTextOnly ? 'TEXTO' : 'IMAGEM',
+    firstContact: settings.firstContactMode,
   }
 }
 
@@ -51,11 +58,11 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
     resolver: zodResolver(schemaFor(settings.hardDailyCap)),
     defaultValues: valuesOf(settings),
   })
-  const textOnly = useWatch({ control: form.control, name: 'firstContact' }) === 'TEXTO'
+  const chosenMode = useWatch({ control: form.control, name: 'firstContact' })
 
   const save = useMutation({
     mutationFn: ({ firstContact, ...values }: z.output<ReturnType<typeof schemaFor>>) =>
-      updateSettings({ ...values, signature: settings.signature, firstContactTextOnly: firstContact === 'TEXTO' }),
+      updateSettings({ ...values, signature: settings.signature, firstContactMode: firstContact }),
     onMutate: () => setSaved(false),
     onSuccess: (updated) => {
       queryClient.setQueryData(['settings'], updated)
@@ -109,11 +116,10 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
         <select id="firstContact" className={forms.input} aria-describedby="firstContact-hint" {...form.register('firstContact')}>
           <option value="IMAGEM">Texto + imagem da amostra</option>
           <option value="TEXTO">Só texto, pedindo para mandar o vídeo</option>
+          <option value="VIDEO">Texto + vídeo do site</option>
         </select>
         <span id="firstContact-hint" className={forms.hint}>
-          {textOnly
-            ? 'Uma mensagem só, sem imagem e sem frase de benefícios. Quem disser que sim recebe o vídeo.'
-            : 'O texto, a imagem colada e, se quiser, a frase de benefícios.'}{' '}
+          {FIRST_CONTACT_HINTS[chosenMode]}{' '}
           Em Relatórios dá para comparar quantos responderam a cada jeito.
         </span>
       </div>

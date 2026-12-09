@@ -37,7 +37,7 @@ const DIMENSIONS: { value: Dimension; label: string }[] = [
   { value: 'category', label: 'Categoria' },
   { value: 'message', label: 'Mensagem' },
 ]
-const FIRST_CONTACT: Record<string, string> = { TEXTO: 'Só texto', IMAGEM: 'Texto + imagem' }
+const FIRST_CONTACT: Record<string, string> = { TEXTO: 'Só texto', IMAGEM: 'Texto + imagem', VIDEO: 'Texto + vídeo' }
 
 function day(iso: string): string {
   return DAY_MONTH.format(new Date(`${iso}T00:00:00Z`))

@@ -105,6 +105,7 @@ export function ContactPage() {
           ) : (
             <FirstContactPanel
               clientId={id}
+              businessName={c.businessName}
               onSent={(state) => {
                 setSent(state)
                 void refresh()

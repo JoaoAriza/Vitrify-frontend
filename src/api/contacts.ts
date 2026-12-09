@@ -1,5 +1,6 @@
 import { api } from './client'
 import type { TemplateCode } from './clients'
+import type { FirstContactMode } from './settings'
 
 export type ContactKind = 'AMOSTRA' | 'VIDEO' | 'TEXTO' | 'PROPOSTA'
 
@@ -7,8 +8,12 @@ export interface ShowcaseRef {
   id: string
   templateCode: TemplateCode
   version: number
-  /** PNG de celular: o que vai colado na conversa. */
+  /** PNG de celular: o que vai colado na conversa (primeiro contato com imagem). */
   pngUrl: string
+  /** O envio.mp4 (primeiro contato com vídeo); null enquanto o vídeo não está pronto. */
+  videoUrl: string | null
+  /** A miniatura desse vídeo. */
+  videoPosterUrl: string | null
 }
 
 export interface ContactPreview {
@@ -35,8 +40,8 @@ export interface ContactPreview {
   brakeReason: string | null
   /** Frase de benefícios para depois da imagem / do vídeo (null sem template). */
   followUp: string | null
-  /** Primeiro contato sem imagem: a mensagem pede para mandar o vídeo (Configurações). */
-  textOnly: boolean
+  /** De que jeito sai o primeiro contato (Configurações); null nos outros envios. */
+  firstContactMode: FirstContactMode | null
 }
 
 export interface SentContact {
@@ -50,8 +55,10 @@ export interface SentContact {
   undoUntil: string
   /** Frase de benefícios para copiar depois da mídia (null sem template ou na conversa). */
   followUp: string | null
-  /** Só no primeiro contato: saiu sem imagem. */
-  textOnly?: boolean
+  /** Só no primeiro contato: de que jeito saiu. */
+  firstContactMode?: FirstContactMode | null
+  /** Só no primeiro contato com vídeo: o envio.mp4, para baixar de novo se o navegador barrou. */
+  videoUrl?: string | null
 }
 
 export interface ContactRecord {
@@ -65,8 +72,8 @@ export interface ContactRecord {
   undone: boolean
   undoUntil: string
   followUp: string | null
-  /** Primeiro contato que saiu sem imagem. */
-  textOnly: boolean
+  /** De que jeito saiu o primeiro contato; null nos outros envios. */
+  firstContactMode: FirstContactMode | null
 }
 
 export async function fetchContactPreview(

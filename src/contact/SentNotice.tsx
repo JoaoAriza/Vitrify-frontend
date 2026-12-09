@@ -9,7 +9,7 @@ import styles from './Contact.module.css'
 
 export interface SentState {
   sent: SentContact
-  /** A imagem foi para a área de transferência (só no primeiro contato). */
+  /** A imagem foi para a área de transferência (só no primeiro contato com imagem). */
   copied: boolean
   /** A aba do WhatsApp abriu; se não, mostramos o link. */
   tabOpened: boolean
@@ -49,24 +49,41 @@ export function SentNotice({ state, onUndone, onDismiss }: SentNoticeProps) {
       <p className={styles.sentTitle}>
         {SENT_TITLES[sent.kind]} às {formatTime(sent.sentAt)}.
       </p>
-      {sent.kind === 'AMOSTRA' && sent.textOnly && (
+      {sent.kind === 'AMOSTRA' && sent.firstContactMode === 'TEXTO' && (
         <p>
           No WhatsApp, é só enviar o texto. Se ele disser que sim, registre “amostra aceita” na aba Histórico dele e
           mande o vídeo.
         </p>
       )}
-      {sent.kind === 'AMOSTRA' && !sent.textOnly && (
+      {sent.kind === 'AMOSTRA' && sent.firstContactMode === 'IMAGEM' && (
         <p>
           {copied
             ? 'A imagem da amostra está copiada: no WhatsApp, envie o texto e cole a imagem com Ctrl+V.'
             : 'Não deu para copiar a imagem automaticamente — use “Baixar PNG” e anexe na conversa.'}
         </p>
       )}
+      {sent.kind === 'AMOSTRA' && sent.firstContactMode === 'VIDEO' && (
+        <p>
+          O vídeo do site foi baixado: no WhatsApp, envie o texto e anexe o vídeo (clipe › Fotos e vídeos).
+          {sent.videoUrl && (
+            <>
+              {' '}
+              Não baixou?{' '}
+              <a href={sent.videoUrl} download>
+                Baixar o vídeo de novo
+              </a>
+            </>
+          )}
+        </p>
+      )}
       {sent.kind === 'VIDEO' && (
         <p>O vídeo (envio.mp4) foi baixado: no WhatsApp, envie o texto e anexe o vídeo.</p>
       )}
       {sent.followUp && sent.kind !== 'TEXTO' && (
-        <FollowUpCopy text={sent.followUp} after={sent.kind === 'VIDEO' ? 'vídeo' : 'imagem'} />
+        <FollowUpCopy
+          text={sent.followUp}
+          after={sent.kind === 'VIDEO' || sent.firstContactMode === 'VIDEO' ? 'vídeo' : 'imagem'}
+        />
       )}
       {!tabOpened && (
         <p>

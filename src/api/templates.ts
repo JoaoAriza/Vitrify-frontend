@@ -1,10 +1,18 @@
 import { api } from './client'
 
 /**
+ * Primeiro contato, um texto por jeito: AMOSTRA (com imagem), CONVITE (só texto), AMOSTRA_VIDEO (com vídeo).
  * BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo.
  * PROPOSTA = nível e preço; tem variáveis só dela (pacote, itens, valores).
  */
-export type TemplatePurpose = 'AMOSTRA' | 'CONVITE' | 'VIDEO' | 'BENEFICIOS_AMOSTRA' | 'BENEFICIOS_VIDEO' | 'PROPOSTA'
+export type TemplatePurpose =
+  | 'AMOSTRA'
+  | 'CONVITE'
+  | 'AMOSTRA_VIDEO'
+  | 'VIDEO'
+  | 'BENEFICIOS_AMOSTRA'
+  | 'BENEFICIOS_VIDEO'
+  | 'PROPOSTA'
 
 export interface MessageTemplate {
   id: string

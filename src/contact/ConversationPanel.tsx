@@ -12,9 +12,10 @@ import styles from './Contact.module.css'
 const PURPOSE_SHORT: Record<Exclude<TemplatePurpose, 'PROPOSTA'>, string> = {
   AMOSTRA: 'primeiro contato com imagem',
   CONVITE: 'primeiro contato só texto',
+  AMOSTRA_VIDEO: 'primeiro contato com vídeo',
   VIDEO: 'vídeo',
-  BENEFICIOS_AMOSTRA: 'benefícios após a imagem',
-  BENEFICIOS_VIDEO: 'benefícios após o vídeo',
+  BENEFICIOS_AMOSTRA: 'benefícios após o primeiro contato',
+  BENEFICIOS_VIDEO: 'benefícios após o vídeo do aceite',
 }
 
 interface ConversationPanelProps {

@@ -13,6 +13,8 @@ import styles from './Contact.module.css'
 
 interface FirstContactPanelProps {
   clientId: string
+  /** Dá nome ao vídeo baixado (primeiro contato com vídeo). */
+  businessName: string
   onSent: (state: SentState) => void
 }
 
@@ -21,7 +23,7 @@ interface FirstContactPanelProps {
  * cliente na fila de hoje e abre o item, passando pela mesma trava (limite, intervalo,
  * janelas, não contatar, já contatado). A tela só mostra os motivos; o backend decide.
  */
-export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) {
+export function FirstContactPanel({ clientId, businessName, onSent }: FirstContactPanelProps) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [pinned, setPinned] = useState(false)
@@ -36,10 +38,16 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
 
   const send = useMutation({
     mutationFn: () =>
-      openFirstContact(preview.data?.textOnly ? null : (preview.data?.showcase?.pngUrl ?? null), async () => {
-        const item = await pinToQueue(clientId)
-        return openQueueItem(item.id)
-      }),
+      openFirstContact(
+        {
+          pngUrl: preview.data?.firstContactMode === 'IMAGEM' ? (preview.data.showcase?.pngUrl ?? null) : null,
+          businessName,
+        },
+        async () => {
+          const item = await pinToQueue(clientId)
+          return openQueueItem(item.id)
+        },
+      ),
     onMutate: () => setError(null),
     onSuccess: (state) => {
       queryClient.invalidateQueries({ queryKey: QUEUE_KEY })
@@ -76,6 +84,7 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
   }
 
   const p = preview.data
+  const mode = p.firstContactMode ?? 'IMAGEM'
   const template = TEMPLATES.find((t) => t.code === p.showcase?.templateCode)
 
   return (
@@ -110,10 +119,10 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
             {p.templateName && <span className={forms.hint}> · template “{p.templateName}”</span>}
           </span>
           <p className={styles.messageText}>{p.message ?? '—'}</p>
-          <FollowUpPreview text={p.followUp} after="imagem" />
+          <FollowUpPreview text={p.followUp} after={mode === 'VIDEO' ? 'vídeo' : 'imagem'} />
         </div>
 
-        {p.showcase && !p.textOnly && (
+        {p.showcase && mode === 'IMAGEM' && (
           <figure className={styles.sample}>
             <img src={p.showcase.pngUrl} alt="Amostra que vai junto" className={styles.sampleImage} loading="lazy" />
             <figcaption className={forms.hint}>
@@ -121,6 +130,33 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
               <a href={p.showcase.pngUrl} download>
                 Baixar PNG
               </a>
+            </figcaption>
+          </figure>
+        )}
+        {p.showcase && mode === 'VIDEO' && (
+          <figure className={styles.sample}>
+            {p.showcase.videoUrl ? (
+              <video
+                src={p.showcase.videoUrl}
+                poster={p.showcase.videoPosterUrl ?? undefined}
+                controls
+                preload="none"
+                className={styles.sampleVideo}
+                aria-label="Vídeo que vai junto"
+              />
+            ) : (
+              <p className={forms.hint}>O vídeo aparece aqui quando ficar pronto.</p>
+            )}
+            <figcaption className={forms.hint}>
+              {template?.label ?? p.showcase.templateCode} · v{p.showcase.version}
+              {p.showcase.videoUrl && (
+                <>
+                  {' · '}
+                  <a href={p.showcase.videoUrl} download>
+                    Baixar vídeo
+                  </a>
+                </>
+              )}
             </figcaption>
           </figure>
         )}
@@ -145,12 +181,18 @@ export function FirstContactPanel({ clientId, onSent }: FirstContactPanelProps) 
         </button>
       </div>
       <p className={forms.hint}>
-        {p.textOnly ? (
-          '“Enviar agora” abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.'
-        ) : (
+        {mode === 'TEXTO' &&
+          '“Enviar agora” abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.'}
+        {mode === 'IMAGEM' && (
           <>
             “Enviar agora” copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem
             (Ctrl+V){p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}.
+          </>
+        )}
+        {mode === 'VIDEO' && (
+          <>
+            “Enviar agora” baixa o vídeo e abre o WhatsApp Web já na conversa, com o texto: envie o texto e anexe o vídeo
+            {p.followUp && '; depois, copie aqui a frase de benefícios e envie também'}.
           </>
         )}{' '}
         Fora da janela, fixe: ele é liberado na <Link to="/fila">Fila do dia</Link> quando a janela abrir.

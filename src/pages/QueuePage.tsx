@@ -16,6 +16,7 @@ import {
   type QueueItem,
   type QueueToday,
 } from '../api/queue'
+import type { FirstContactMode } from '../api/settings'
 import { LOCALE_LABELS } from '../clients/constants'
 import { FollowUpPreview } from '../contact/FollowUp'
 import { formatTime } from '../contact/format'
@@ -25,6 +26,19 @@ import { formatQueueDate, QUEUE_STATUS_LABELS, queueStatusText, reasonLabel, win
 import { notificationsSupported, useNow, useQueueToday } from '../queue/useQueueToday'
 import forms from '../styles/forms.module.css'
 import styles from '../queue/Queue.module.css'
+
+/** O que o clique faz, em cada jeito do primeiro contato (Configurações). */
+const SEND_HINTS: Record<FirstContactMode, string> = {
+  IMAGEM: 'Copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V).',
+  TEXTO: 'Abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.',
+  VIDEO: 'Baixa o vídeo e abre o WhatsApp Web já na conversa, com o texto: envie o texto e anexe o vídeo baixado.',
+}
+
+const SUMMARY_LABELS: Record<FirstContactMode, string> = {
+  IMAGEM: 'Mensagem e amostra',
+  TEXTO: 'Mensagem',
+  VIDEO: 'Mensagem e vídeo',
+}
 
 /**
  * Fila do dia (HANDOFF §4.9): o sistema escolhe e libera um por vez; eu reviso (pular,
@@ -57,7 +71,8 @@ export function QueuePage() {
   })
 
   const send = useMutation({
-    mutationFn: (item: QueueItem) => openFirstContact(item.pngUrl, () => openQueueItem(item.id)),
+    mutationFn: (item: QueueItem) =>
+      openFirstContact({ pngUrl: item.pngUrl, businessName: item.businessName }, () => openQueueItem(item.id)),
     onMutate: () => setError(null),
     onSuccess: (state) => {
       setSent(state)
@@ -204,9 +219,7 @@ export function QueuePage() {
               Pular
             </button>
             <span className={forms.hint}>
-              {released.textOnly
-                ? 'Abre o WhatsApp Web já na conversa, com o texto: é só enviar. Se ele disser que sim, mande o vídeo.'
-                : 'Copia a imagem e abre o WhatsApp Web já na conversa, com o texto: envie o texto e cole a imagem (Ctrl+V).'}
+              {SEND_HINTS[released.firstContactMode ?? 'IMAGEM']}
             </span>
           </div>
         </section>
@@ -227,7 +240,7 @@ export function QueuePage() {
                   <div className={styles.rowMain}>
                     <ItemSummary item={item} ownerTimeZone={q.ownerTimeZone} now={now} withTitle />
                     <details className={styles.details}>
-                      <summary>{item.textOnly ? 'Mensagem' : 'Mensagem e amostra'}</summary>
+                      <summary>{SUMMARY_LABELS[item.firstContactMode ?? 'IMAGEM']}</summary>
                       <Compose item={item} />
                     </details>
                   </div>
@@ -400,8 +413,31 @@ function Compose({ item }: { item: QueueItem }) {
     <div className={styles.compose}>
       <div className={styles.composeText}>
         <p className={styles.messageText}>{item.message ?? '—'}</p>
-        <FollowUpPreview text={item.followUp} after="imagem" />
+        <FollowUpPreview text={item.followUp} after={item.firstContactMode === 'VIDEO' ? 'vídeo' : 'imagem'} />
       </div>
+      {item.firstContactMode === 'VIDEO' && (
+        <figure style={{ margin: 0 }}>
+          {item.videoUrl ? (
+            <video
+              src={item.videoUrl}
+              poster={item.videoPosterUrl ?? undefined}
+              controls
+              preload="none"
+              className={styles.sampleVideo}
+              aria-label={`Vídeo de ${item.businessName}`}
+            />
+          ) : (
+            <p className={forms.hint}>Vídeo sendo gerado…</p>
+          )}
+          {item.videoUrl && (
+            <figcaption className={forms.hint}>
+              <a href={item.videoUrl} download>
+                Baixar vídeo
+              </a>
+            </figcaption>
+          )}
+        </figure>
+      )}
       {item.pngUrl && (
         <figure style={{ margin: 0 }}>
           <img src={item.pngUrl} alt={`Amostra de ${item.businessName}`} className={styles.sampleImage} loading="lazy" />

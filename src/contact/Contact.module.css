@@ -93,6 +93,17 @@
   border-radius: var(--radius-sm);
 }
 
+/* O vídeo do primeiro contato é vertical (tela de celular): cabe inteiro, sem cortar. */
+.sampleVideo {
+  width: 100%;
+  aspect-ratio: 390 / 844;
+  max-height: 340px;
+  object-fit: contain;
+  background: #000;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
 .sent {
   display: flex;
   flex-direction: column;
