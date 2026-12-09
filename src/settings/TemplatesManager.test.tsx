@@ -57,15 +57,16 @@ describe('TemplatesManager', () => {
     const user = userEvent.setup()
     renderManager()
 
-    expect(await screen.findByText('· Benefícios após o vídeo')).toBeInTheDocument()
+    expect(await screen.findByText('· Benefícios após o vídeo do aceite')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '+ Novo template' }))
     const purpose = screen.getByLabelText('Finalidade')
     expect([...(purpose as HTMLSelectElement).options].map((o) => o.text)).toEqual([
       'Primeiro contato com imagem',
       'Primeiro contato só texto',
-      'Envio do vídeo',
-      'Benefícios após a imagem',
-      'Benefícios após o vídeo',
+      'Primeiro contato com vídeo',
+      'Envio do vídeo (depois do aceite)',
+      'Benefícios após o primeiro contato (imagem ou vídeo)',
+      'Benefícios após o vídeo do aceite',
       'Proposta',
     ])
     await user.selectOptions(purpose, 'BENEFICIOS_AMOSTRA')

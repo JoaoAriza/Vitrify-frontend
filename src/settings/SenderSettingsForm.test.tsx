@@ -36,7 +36,7 @@ const SETTINGS: Settings = {
   exaMonthlyLimit: 2000,
   exaHardLimit: 2000,
   noResponseDays: 7,
-  firstContactTextOnly: false,
+  firstContactMode: 'IMAGEM',
 }
 
 function renderForm() {
@@ -77,7 +77,7 @@ describe('SenderSettingsForm', () => {
       minSendIntervalMinutes: 3,
       noResponseDays: 7,
       signature: null,
-      firstContactTextOnly: false,
+      firstContactMode: 'IMAGEM',
     })
   })
 
@@ -92,7 +92,21 @@ describe('SenderSettingsForm', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument()
-    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ firstContactTextOnly: true }))
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ firstContactMode: 'TEXTO' }))
     expect(field).toHaveValue('TEXTO')
+  })
+
+  it('troca o primeiro contato para texto + vídeo e explica que a Fila gera os vídeos', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const field = screen.getByLabelText('Primeiro contato')
+    await user.selectOptions(field, 'Texto + vídeo do site')
+    expect(field).toHaveAccessibleDescription(/A Fila gera o vídeo de cada um que entra nela/)
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument()
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ firstContactMode: 'VIDEO' }))
+    expect(field).toHaveValue('VIDEO')
   })
 })

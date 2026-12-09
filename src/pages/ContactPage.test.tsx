@@ -7,7 +7,7 @@ import { fetchContactPreview, fetchContacts, undoContact, type ContactPreview, t
 import { fetchProposalOptions, type ProposalOptions } from '../api/proposals'
 import { openQueueItem, pinToQueue, type QueueItem, type QueueOpened } from '../api/queue'
 import { listTemplates } from '../api/templates'
-import { copyImageToClipboard, copyTextToClipboard, openBlankTab } from '../contact/whatsapp'
+import { copyImageToClipboard, copyTextToClipboard, downloadFile, openBlankTab } from '../contact/whatsapp'
 import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
@@ -30,6 +30,7 @@ vi.mock('../contact/whatsapp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../contact/whatsapp')>()),
   copyImageToClipboard: vi.fn(),
   copyTextToClipboard: vi.fn(),
+  downloadFile: vi.fn(),
   openBlankTab: vi.fn(),
 }))
 
@@ -51,7 +52,14 @@ const PREVIEW: ContactPreview = {
   blockers: [],
   templateId: 't1',
   templateName: 'Primeiro contato',
-  showcase: { id: 's1', templateCode: 'classico', version: 1, pngUrl: '/api/showcases/s1/png?device=mobile' },
+  showcase: {
+    id: 's1',
+    templateCode: 'classico',
+    version: 1,
+    pngUrl: '/api/showcases/s1/png?device=mobile',
+    videoUrl: null,
+    videoPosterUrl: null,
+  },
   phoneType: 'MOBILE',
   whatsappEnabled: true,
   sentToday: 3,
@@ -61,7 +69,7 @@ const PREVIEW: ContactPreview = {
   windowClosesAt: null,
   brakeReason: null,
   followUp: null,
-  textOnly: false,
+  firstContactMode: 'IMAGEM',
 }
 
 const PINNED = { id: 'item1', clientId: 'c1' } as QueueItem
@@ -77,7 +85,8 @@ function opened(overrides: Partial<QueueOpened> = {}): QueueOpened {
     sentAt: new Date().toISOString(),
     undoUntil: new Date(Date.now() + 10_000).toISOString(),
     followUp: null,
-    textOnly: false,
+    videoUrl: null,
+    firstContactMode: 'IMAGEM',
     ...overrides,
   }
 }
@@ -104,6 +113,7 @@ describe('ContactPage', () => {
       .mockResolvedValue({ blockers: ['O cliente ainda não respondeu.'], last: null } as unknown as ProposalOptions)
     vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
     vi.mocked(copyTextToClipboard).mockReset().mockResolvedValue()
+    vi.mocked(downloadFile).mockReset()
     vi.mocked(openBlankTab).mockReset()
   })
 
@@ -122,10 +132,10 @@ describe('ContactPage', () => {
       ...PREVIEW,
       message: 'Posso mandar um vídeo curto mostrando?',
       templateName: 'Primeiro contato só texto',
-      textOnly: true,
+      firstContactMode: 'TEXTO',
     })
     vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
-    vi.mocked(openQueueItem).mockResolvedValue(opened({ pngUrl: null, textOnly: true }))
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ pngUrl: null, firstContactMode: 'TEXTO' }))
     const user = userEvent.setup()
     renderPage()
 
@@ -135,6 +145,43 @@ describe('ContactPage', () => {
 
     expect(await screen.findByText(/No WhatsApp, é só enviar o texto/)).toBeInTheDocument()
     expect(copyImageToClipboard).not.toHaveBeenCalled()
+  })
+
+  it('com vídeo: mostra o vídeo no lugar da amostra e o envio baixa o vídeo', async () => {
+    const videoUrl = '/api/showcases/s1/video?variant=envio'
+    vi.mocked(fetchContactPreview).mockResolvedValue({
+      ...PREVIEW,
+      message: 'Segue um vídeo curto mostrando como ele fica no celular.',
+      templateName: 'Primeiro contato com vídeo',
+      showcase: { ...PREVIEW.showcase!, videoUrl, videoPosterUrl: '/api/showcases/s1/video?variant=poster' },
+      firstContactMode: 'VIDEO',
+    })
+    vi.mocked(openBlankTab).mockReturnValue(fakeTab() as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue(opened({ pngUrl: null, videoUrl, firstContactMode: 'VIDEO' }))
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByLabelText('Vídeo que vai junto')).toHaveAttribute('src', videoUrl)
+    expect(screen.queryByRole('img', { name: 'Amostra que vai junto' })).not.toBeInTheDocument()
+    expect(screen.getByText(/“Enviar agora” baixa o vídeo/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enviar agora' }))
+
+    expect(await screen.findByText(/O vídeo do site foi baixado/)).toBeInTheDocument()
+    expect(downloadFile).toHaveBeenCalledWith(videoUrl, 'padaria-da-vila-video.mp4')
+    expect(copyImageToClipboard).not.toHaveBeenCalled()
+  })
+
+  it('com vídeo ainda não pronto: avisa no lugar dele', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({
+      ...PREVIEW,
+      canSend: false,
+      blockers: ['O vídeo ainda está sendo gerado (pendente). Volte em alguns minutos.'],
+      firstContactMode: 'VIDEO',
+    })
+    renderPage()
+
+    expect(await screen.findByText('O vídeo aparece aqui quando ficar pronto.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar agora' })).toBeDisabled()
   })
 
   it('com bloqueio, lista o motivo e não deixa enviar', async () => {
@@ -238,7 +285,7 @@ describe('ContactPage', () => {
         undone: false,
         undoUntil: '2026-11-28T13:00:10Z',
         followUp: null,
-        textOnly: true,
+        firstContactMode: 'TEXTO',
       },
     ])
     vi.mocked(fetchContactPreview).mockResolvedValue({
@@ -325,7 +372,7 @@ describe('ContactPage', () => {
         undone: false,
         undoUntil: '2026-11-28T13:00:10Z',
         followUp: 'Um site próprio ajuda a Padaria…',
-        textOnly: false,
+        firstContactMode: 'IMAGEM',
       },
     ])
     vi.mocked(fetchContactPreview).mockResolvedValue({ ...PREVIEW, kind: 'TEXTO', message: '', url: null })

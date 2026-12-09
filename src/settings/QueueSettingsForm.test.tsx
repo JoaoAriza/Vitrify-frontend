@@ -43,7 +43,7 @@ const SETTINGS: Settings = {
   exaMonthlyLimit: 2000,
   exaHardLimit: 2000,
   noResponseDays: 7,
-  firstContactTextOnly: false,
+  firstContactMode: 'IMAGEM',
 }
 
 function renderForm() {

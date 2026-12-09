@@ -13,7 +13,7 @@ import {
   type QueueItem,
   type QueueToday,
 } from '../api/queue'
-import { copyImageToClipboard, openBlankTab } from '../contact/whatsapp'
+import { copyImageToClipboard, downloadFile, openBlankTab } from '../contact/whatsapp'
 import { httpError } from '../test/http'
 import { renderRoutes } from '../test/renderRoutes'
 
@@ -34,6 +34,7 @@ vi.mock('../api/contacts', () => ({ undoContact: vi.fn() }))
 vi.mock('../contact/whatsapp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../contact/whatsapp')>()),
   copyImageToClipboard: vi.fn(),
+  downloadFile: vi.fn(),
   openBlankTab: vi.fn(),
 }))
 
@@ -66,7 +67,9 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     contactId: null,
     undoUntil: null,
     followUp: null,
-    textOnly: false,
+    videoUrl: null,
+    videoPosterUrl: null,
+    firstContactMode: 'IMAGEM',
     ...overrides,
   }
 }
@@ -116,6 +119,7 @@ describe('QueuePage', () => {
       vi.mocked(fn).mockReset()
     }
     vi.mocked(copyImageToClipboard).mockReset().mockResolvedValue()
+    vi.mocked(downloadFile).mockReset()
     vi.mocked(openBlankTab).mockReset()
   })
 
@@ -146,7 +150,8 @@ describe('QueuePage', () => {
       sentAt: new Date().toISOString(),
       undoUntil: new Date(Date.now() + 10_000).toISOString(),
       followUp: 'Um site próprio ajuda a Pastelaria PT…',
-      textOnly: false,
+      videoUrl: null,
+      firstContactMode: 'IMAGEM',
     })
     const user = userEvent.setup()
     renderPage()
@@ -162,7 +167,12 @@ describe('QueuePage', () => {
   })
 
   it('só texto: não copia imagem nenhuma e diz o que fazer quando ele aceitar', async () => {
-    const released = item({ ...RELEASED, pngUrl: null, textOnly: true, message: 'Posso mandar um vídeo curto mostrando?' })
+    const released = item({
+      ...RELEASED,
+      pngUrl: null,
+      firstContactMode: 'TEXTO',
+      message: 'Posso mandar um vídeo curto mostrando?',
+    })
     vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released] }))
     const tab = { closed: false, opener: {} as unknown, location: { href: '' }, close: vi.fn() }
     vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
@@ -176,7 +186,8 @@ describe('QueuePage', () => {
       sentAt: new Date().toISOString(),
       undoUntil: new Date(Date.now() + 10_000).toISOString(),
       followUp: null,
-      textOnly: true,
+      videoUrl: null,
+      firstContactMode: 'TEXTO',
     })
     const user = userEvent.setup()
     renderPage()
@@ -187,7 +198,62 @@ describe('QueuePage', () => {
 
     expect(await screen.findByText(/Se ele disser que sim, registre “amostra aceita”/)).toBeInTheDocument()
     expect(copyImageToClipboard).not.toHaveBeenCalled()
+    expect(downloadFile).not.toHaveBeenCalled()
     expect(screen.queryByText(/Baixar PNG/)).not.toBeInTheDocument()
+  })
+
+  it('com vídeo: mostra o vídeo, baixa o envio.mp4 ao abrir o WhatsApp e não copia imagem', async () => {
+    const videoUrl = '/api/showcases/s1/video?variant=envio'
+    const released = item({
+      ...RELEASED,
+      pngUrl: null,
+      videoUrl,
+      videoPosterUrl: '/api/showcases/s1/video?variant=poster',
+      firstContactMode: 'VIDEO',
+      followUp: 'Um site próprio ajuda a Pastelaria PT…',
+    })
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released] }))
+    const tab = { closed: false, opener: {} as unknown, location: { href: '' }, close: vi.fn() }
+    vi.mocked(openBlankTab).mockReturnValue(tab as unknown as Window)
+    vi.mocked(openQueueItem).mockResolvedValue({
+      contactId: 'k1',
+      itemId: 'r1',
+      waUrl: 'https://web.whatsapp.com/send?phone=351912345678&text=Ol%C3%A1',
+      pngUrl: null,
+      videoUrl,
+      message: 'Segue um vídeo curto de como fica no telemóvel.',
+      locale: 'pt-PT',
+      sentAt: new Date().toISOString(),
+      undoUntil: new Date(Date.now() + 10_000).toISOString(),
+      followUp: 'Um site próprio ajuda a Pastelaria PT…',
+      firstContactMode: 'VIDEO',
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/Baixa o vídeo e abre o WhatsApp Web/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Vídeo de Pastelaria PT')).toHaveAttribute('src', videoUrl)
+    expect(screen.getByText('Depois do vídeo · frase de benefícios')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir WhatsApp' }))
+
+    expect(await screen.findByText(/O vídeo do site foi baixado/)).toBeInTheDocument()
+    expect(downloadFile).toHaveBeenCalledWith(videoUrl, 'pastelaria-pt-video.mp4')
+    expect(copyImageToClipboard).not.toHaveBeenCalled()
+    expect(tab.location.href).toBe('https://web.whatsapp.com/send?phone=351912345678&text=Ol%C3%A1')
+    expect(screen.getByRole('link', { name: 'Baixar o vídeo de novo' })).toHaveAttribute('href', videoUrl)
+    expect(screen.getByRole('button', { name: 'Copiar frase de benefícios' })).toBeInTheDocument()
+  })
+
+  it('com vídeo ainda sendo gerado: avisa e não deixa abrir o WhatsApp', async () => {
+    const blocker = 'O vídeo ainda está sendo gerado (gerando). Volte em alguns minutos.'
+    const released = item({ ...RELEASED, pngUrl: null, firstContactMode: 'VIDEO', blockers: [blocker] })
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released] }))
+    renderPage()
+
+    expect(await screen.findByText('Vídeo sendo gerado…')).toBeInTheDocument()
+    expect(screen.getByText(blocker)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir WhatsApp' })).toBeDisabled()
   })
 
   it('a prévia do liberado mostra a frase de benefícios que vai depois da imagem', async () => {
