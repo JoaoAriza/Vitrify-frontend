@@ -27,6 +27,7 @@ const BASE: Showcase = {
   videoUrl: null,
   videoMasterUrl: null,
   videoPosterUrl: null,
+  videoDiscardedAt: null,
   createdAt: '2026-11-28T10:00:00Z',
 }
 
@@ -63,6 +64,26 @@ describe('VideoPanel', () => {
     )
     expect(screen.getByText(/12 s/)).toBeInTheDocument()
     expect(screen.getByText(/depois que ele aceitar a amostra/)).toBeInTheDocument()
+  })
+
+  it('pronto sem master (vídeos novos): a prévia toca o envio', () => {
+    renderPanel({
+      videoStatus: 'PRONTO',
+      videoUrl: '/api/showcases/s1/video?variant=envio',
+      videoPosterUrl: '/api/showcases/s1/video?variant=poster',
+    })
+
+    expect(document.querySelector('video')).toHaveAttribute('src', '/api/showcases/s1/video?variant=envio')
+  })
+
+  it('apagado pela limpeza: explica por que sumiu e deixa gerar de novo', async () => {
+    renderPanel({ videoStatus: null, videoDiscardedAt: '2026-12-10T12:00:00Z' })
+
+    expect(screen.getByRole('status')).toHaveTextContent(/O vídeo foi apagado em .+ para liberar espaço/)
+    expect(screen.getByRole('status')).toHaveTextContent('o cliente saiu do funil')
+    await userEvent.setup().click(screen.getByRole('button', { name: /Gerar vídeo do modelo/ }))
+
+    expect(requestVideo).toHaveBeenCalledWith('s1')
   })
 
   it('erro: mostra o motivo e "Tentar de novo" põe na fila de novo', async () => {

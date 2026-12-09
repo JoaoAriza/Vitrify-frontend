@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
 import { requestVideo, type Showcase } from '../api/showcases'
 import { templateLabel } from '../clients/constants'
+import { formatDateTime } from '../contact/format'
 import forms from '../styles/forms.module.css'
 import styles from './VideoPanel.module.css'
 
@@ -19,7 +20,8 @@ function seconds(ms: number | null) {
 
 /**
  * Vídeo de rolagem da vitrine que o dono escolher, uma por versão (HANDOFF §4.4.1). Gerar não é
- * enviar: o vídeo só vai para o cliente depois que ele aceitar a amostra (regra 10).
+ * enviar: no primeiro contato o vídeo vai só no jeito com vídeo; nos outros, depois do aceite
+ * (regra 10). A prévia toca o envio.mp4: o master não fica guardado (só nos vídeos antigos).
  */
 export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
   const queryClient = useQueryClient()
@@ -56,6 +58,13 @@ export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
   return (
     <section className={styles.panel} aria-label={`Vídeo da vitrine ${label}`}>
       <h3 className={styles.title}>Vídeo</h3>
+
+      {!showcase.videoStatus && showcase.videoDiscardedAt && (
+        <p className={forms.hint} role="status">
+          O vídeo foi apagado em {formatDateTime(showcase.videoDiscardedAt)} para liberar espaço: o cliente saiu do
+          funil (recusou, sem resposta, sem WhatsApp ou “não contatar”). Se precisar, gere de novo: sai igual.
+        </p>
+      )}
 
       {!showcase.videoStatus && !other && (
         <div className={styles.actions}>
@@ -115,7 +124,7 @@ export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
         </div>
       )}
 
-      {showcase.videoStatus === 'PRONTO' && showcase.videoMasterUrl && (
+      {showcase.videoStatus === 'PRONTO' && (showcase.videoMasterUrl || showcase.videoUrl) && (
         <>
           <video
             className={styles.player}
@@ -124,7 +133,7 @@ export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
             playsInline
             preload="none"
             poster={showcase.videoPosterUrl ?? undefined}
-            src={showcase.videoMasterUrl}
+            src={showcase.videoMasterUrl ?? showcase.videoUrl ?? undefined}
           />
           <div className={styles.actions}>
             {showcase.videoUrl && (
@@ -135,7 +144,10 @@ export function VideoPanel({ showcase, isLatest, other }: VideoPanelProps) {
             <span className={forms.hint}>{seconds(showcase.videoDurationMs)} · até 15 MB</span>
             {isLatest && retryButton('Gerar de novo')}
           </div>
-          <p className={forms.hint}>Só envie ao cliente depois que ele aceitar a amostra.</p>
+          <p className={forms.hint}>
+            No primeiro contato, o vídeo vai só no jeito “Texto + vídeo” (Configurações); nos outros, depois que ele
+            aceitar a amostra.
+          </p>
         </>
       )}
 

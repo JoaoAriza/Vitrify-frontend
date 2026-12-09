@@ -36,6 +36,7 @@ function showcase(template: TemplateCode, version: number, video = false): Showc
     videoDurationMs: null,
     videoUrl: null,
     videoMasterUrl: null,
+    videoDiscardedAt: null,
     videoPosterUrl: null,
     createdAt: '2026-11-28T10:00:00Z',
   }

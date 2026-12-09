@@ -21,10 +21,13 @@ export interface Showcase {
   videoAttempts: number
   videoError: string | null
   videoDurationMs: number | null
-  /** envio.mp4 (≤ 15 MB) — o que vai para o cliente, só depois do aceite. Só quando PRONTO. */
+  /** envio.mp4 (≤ 15 MB) — o que vai para o cliente. Só quando PRONTO. */
   videoUrl: string | null
+  /** Só nos vídeos antigos: os novos não guardam o master (é apagado assim que o envio fica pronto). */
   videoMasterUrl: string | null
   videoPosterUrl: string | null
+  /** Quando a limpeza apagou o vídeo porque o cliente saiu do funil; nulo se não apagou. */
+  videoDiscardedAt: string | null
   createdAt: string
 }
 
