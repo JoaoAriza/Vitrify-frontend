@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toProblem } from '../api/problem'
+import { fetchSettings, type FirstContactMode } from '../api/settings'
 import {
   createTemplate,
   deleteTemplate,
@@ -31,12 +32,19 @@ const PROPOSAL_VARIABLES = ['estabelecimento', 'cidade', 'pacote', 'itens', 'val
 
 type Editing = { id: string | null; input: TemplateInput }
 
-function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () => void }) {
+/** Ao fechar, diz o idioma do template salvo (a lista volta para ele); cancelar não diz nada. */
+function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: (savedLocale?: string) => void }) {
   const queryClient = useQueryClient()
   const [input, setInput] = useState<TemplateInput>(editing.input)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [rootError, setRootError] = useState<string | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<HTMLDivElement>(null)
+
+  // O editor toma o lugar da lista: traz ele para a tela, mesmo se o "Editar" estava lá embaixo.
+  useEffect(() => {
+    editorRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
 
   const debouncedBody = useDebouncedValue(input.body, 300)
   const preview = useQuery({
@@ -48,7 +56,8 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
   const done = async () => {
     await queryClient.invalidateQueries({ queryKey: ['message-templates'] })
     queryClient.invalidateQueries({ queryKey: ['contact-preview'] })
-    onClose()
+    queryClient.invalidateQueries({ queryKey: ['queue'] })
+    onClose(input.locale)
   }
 
   const fail = (error: unknown) => {
@@ -84,7 +93,7 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
   const unknown = preview.data?.unknownVariables ?? []
 
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} ref={editorRef}>
       {rootError && (
         <p className={forms.alert} role="alert">
           {rootError}
@@ -193,7 +202,7 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
           <button type="button" className={forms.button} onClick={() => save.mutate()} disabled={save.isPending}>
             {save.isPending ? 'Salvando…' : 'Salvar template'}
           </button>
-          <button type="button" className={forms.buttonSecondary} onClick={onClose}>
+          <button type="button" className={forms.buttonSecondary} onClick={() => onClose()}>
             Cancelar
           </button>
         </div>
@@ -212,9 +221,147 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: () =>
   )
 }
 
-/** Templates de mensagem por idioma (HANDOFF §4.5: editor com preview em Configurações). */
+/** Onde cada finalidade entra na conversa, na ordem em que acontece. */
+const SECTIONS: { title: string; hint?: string; purposes: { purpose: TemplatePurpose; label: string }[] }[] = [
+  {
+    title: 'Primeiro contato',
+    hint: 'Sai o que está “em uso”: o jeito escolhido em Remetente e limites › Primeiro contato.',
+    purposes: [
+      { purpose: 'AMOSTRA', label: 'Com imagem' },
+      { purpose: 'CONVITE', label: 'Só texto' },
+      { purpose: 'AMOSTRA_VIDEO', label: 'Com vídeo' },
+    ],
+  },
+  {
+    title: 'Depois do primeiro contato',
+    purposes: [{ purpose: 'BENEFICIOS_AMOSTRA', label: 'Frase de benefícios (depois da imagem ou do vídeo)' }],
+  },
+  {
+    title: 'Depois do aceite',
+    hint: 'Para quem aceitou a amostra. Quem recebeu o vídeo no primeiro contato não recebe de novo.',
+    purposes: [
+      { purpose: 'VIDEO', label: 'Envio do vídeo' },
+      { purpose: 'BENEFICIOS_VIDEO', label: 'Frase de benefícios (depois do vídeo)' },
+    ],
+  },
+  { title: 'Proposta', purposes: [{ purpose: 'PROPOSTA', label: 'Proposta' }] },
+]
+
+const IN_USE: Record<FirstContactMode, TemplatePurpose> = {
+  IMAGEM: 'AMOSTRA',
+  TEXTO: 'CONVITE',
+  VIDEO: 'AMOSTRA_VIDEO',
+}
+
+function LocaleTabs({ value, onChange }: { value: string; onChange: (locale: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Setas, Home e End andam entre as abas (padrão de abas acessíveis); Tab sai delas.
+  const move = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const last = SUPPORTED_LOCALES.length - 1
+    const at = SUPPORTED_LOCALES.indexOf(value)
+    const targets: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: last }
+    const next = targets[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    const locale = SUPPORTED_LOCALES[(next + last + 1) % (last + 1)]
+    onChange(locale)
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-locale="${locale}"]`)?.focus()
+  }
+
+  return (
+    <div className={styles.tabs} role="tablist" aria-label="Idioma dos templates" ref={listRef}>
+      {SUPPORTED_LOCALES.map((locale) => {
+        const selected = locale === value
+        return (
+          <button
+            key={locale}
+            type="button"
+            role="tab"
+            id={`tpl-tab-${locale}`}
+            data-locale={locale}
+            aria-selected={selected}
+            aria-controls="tpl-panel"
+            tabIndex={selected ? 0 : -1}
+            className={selected ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+            onClick={() => onChange(locale)}
+            onKeyDown={move}
+          >
+            {LOCALE_LABELS[locale]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+interface PurposeRowProps {
+  label: string
+  versions: MessageTemplate[]
+  inUse: boolean
+  onEdit: (t: MessageTemplate) => void
+  onCreate: () => void
+}
+
+/** Uma finalidade: o texto padrão à mostra; as outras versões (as "anteriores") recolhidas. */
+function PurposeRow({ label, versions, inUse, onEdit, onCreate }: PurposeRowProps) {
+  const main = versions.find((t) => t.isDefault)
+  const others = versions.filter((t) => t !== main)
+
+  return (
+    <li className={styles.item}>
+      <div className={styles.itemBody}>
+        <div className={styles.itemHeader}>
+          <strong>{label}</strong>
+          {inUse && <span className={styles.badge}>em uso</span>}
+        </div>
+        {main ? (
+          <p className={styles.excerpt}>{main.body}</p>
+        ) : (
+          <p className={forms.error}>Nenhuma versão marcada como padrão neste idioma.</p>
+        )}
+        {others.length > 0 && (
+          <details className={styles.others}>
+            <summary className={forms.hint}>Outras versões ({others.length})</summary>
+            <ul className={styles.otherList}>
+              {others.map((t) => (
+                <li key={t.id} className={styles.other}>
+                  <span>{t.name}</span>
+                  <button
+                    type="button"
+                    className={forms.linkButton}
+                    aria-label={`Editar ${t.name}`}
+                    onClick={() => onEdit(t)}
+                  >
+                    Editar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      {main ? (
+        <button type="button" className={forms.linkButton} aria-label={`Editar ${label}`} onClick={() => onEdit(main)}>
+          Editar
+        </button>
+      ) : (
+        <button type="button" className={forms.linkButton} aria-label={`Criar ${label}`} onClick={onCreate}>
+          Criar
+        </button>
+      )}
+    </li>
+  )
+}
+
+/**
+ * Templates de mensagem (HANDOFF §4.5: editor com preview em Configurações), um idioma por vez e na
+ * ordem da conversa. Editar troca a lista pelo editor.
+ */
 export function TemplatesManager() {
   const templates = useQuery({ queryKey: ['message-templates'], queryFn: listTemplates })
+  const settings = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const [locale, setLocale] = useState('pt-BR')
   const [editing, setEditing] = useState<Editing | null>(null)
 
   const edit = (t: MessageTemplate) =>
@@ -222,6 +369,8 @@ export function TemplatesManager() {
       id: t.id,
       input: { locale: t.locale, purpose: t.purpose, name: t.name, body: t.body, isDefault: t.isDefault },
     })
+  const create = (purpose: TemplatePurpose, isDefault: boolean) =>
+    setEditing({ id: null, input: { locale, purpose, name: '', body: '', isDefault } })
 
   if (templates.isPending) return <p className={forms.hint}>Carregando…</p>
   if (templates.isError) {
@@ -232,50 +381,50 @@ export function TemplatesManager() {
     )
   }
 
+  if (editing) {
+    return (
+      <TemplateEditor
+        key={editing.id ?? 'novo'}
+        editing={editing}
+        onClose={(savedLocale) => {
+          setEditing(null)
+          if (savedLocale) setLocale(savedLocale)
+        }}
+      />
+    )
+  }
+
+  const inUse = settings.data ? IN_USE[settings.data.firstContactMode] : null
+  const ofLocale = templates.data.filter((t) => t.locale === locale)
+
   return (
     <div className={forms.form}>
-      {editing ? (
-        <TemplateEditor key={editing.id ?? 'novo'} editing={editing} onClose={() => setEditing(null)} />
-      ) : (
-        <div>
-          <button
-            type="button"
-            className={forms.buttonSecondary}
-            onClick={() =>
-              setEditing({
-                id: null,
-                input: { locale: 'pt-BR', purpose: 'AMOSTRA', name: '', body: '', isDefault: false },
-              })
-            }
-          >
-            + Novo template
-          </button>
-        </div>
-      )}
-
-      {SUPPORTED_LOCALES.map((locale) => {
-        const items = templates.data.filter((t) => t.locale === locale)
-        if (items.length === 0) return null
-        return (
-          <div key={locale} className={styles.group}>
-            <h3 className={styles.groupTitle}>{LOCALE_LABELS[locale]}</h3>
+      <LocaleTabs value={locale} onChange={setLocale} />
+      <div id="tpl-panel" role="tabpanel" aria-labelledby={`tpl-tab-${locale}`} className={styles.panel}>
+        {SECTIONS.map((section) => (
+          <section key={section.title} className={styles.section} aria-label={section.title}>
+            <h3 className={styles.sectionTitle}>{section.title}</h3>
+            {section.hint && <p className={forms.hint}>{section.hint}</p>}
             <ul className={styles.list}>
-              {items.map((t) => (
-                <li key={t.id} className={styles.item}>
-                  <div>
-                    <strong>{t.name}</strong> <span className={forms.hint}>· {PURPOSE_LABELS[t.purpose]}</span>
-                    {t.isDefault && <span className={styles.badge}>padrão</span>}
-                    <p className={styles.excerpt}>{t.body}</p>
-                  </div>
-                  <button type="button" className={forms.linkButton} onClick={() => edit(t)}>
-                    Editar
-                  </button>
-                </li>
+              {section.purposes.map(({ purpose, label }) => (
+                <PurposeRow
+                  key={purpose}
+                  label={label}
+                  versions={ofLocale.filter((t) => t.purpose === purpose)}
+                  inUse={purpose === inUse}
+                  onEdit={edit}
+                  onCreate={() => create(purpose, true)}
+                />
               ))}
             </ul>
-          </div>
-        )
-      })}
+          </section>
+        ))}
+        <div>
+          <button type="button" className={forms.buttonSecondary} onClick={() => create('AMOSTRA', false)}>
+            + Novo template em {LOCALE_LABELS[locale]}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
