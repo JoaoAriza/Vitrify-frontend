@@ -88,6 +88,8 @@ function queue(overrides: Partial<QueueToday> = {}): QueueToday {
     brakeActive: false,
     brakeReason: null,
     nextAllowedAt: null,
+    hourlyCap: 5,
+    hourlyLimited: false,
     nextReleaseAt: null,
     items: [],
     review: [],

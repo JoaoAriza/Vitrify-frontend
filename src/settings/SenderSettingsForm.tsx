@@ -21,6 +21,11 @@ function schemaFor(hardCap: number) {
       .int('Número inteiro.')
       .min(0, 'Não pode ser negativo.')
       .max(120, 'No máximo 120 minutos.'),
+    hourlySendCap: z.coerce
+      .number<string | number>()
+      .int('Número inteiro.')
+      .min(0, 'Não pode ser negativo.')
+      .max(hardCap, `No máximo ${hardCap} por hora.`),
     noResponseDays: z.coerce
       .number<string | number>()
       .int('Número inteiro.')
@@ -45,6 +50,7 @@ function valuesOf(settings: Settings): Values {
     senderCompany: settings.senderCompany ?? '',
     dailySendCap: settings.dailySendCap,
     minSendIntervalMinutes: settings.minSendIntervalMinutes,
+    hourlySendCap: settings.hourlySendCap,
     noResponseDays: settings.noResponseDays,
     firstContact: settings.firstContactMode,
   }
@@ -154,6 +160,24 @@ export function SenderSettingsForm({ settings }: { settings: Settings }) {
           {...form.register('minSendIntervalMinutes')}
         />
         {errors.minSendIntervalMinutes && <span className={forms.error}>{errors.minSendIntervalMinutes.message}</span>}
+      </div>
+      <div className={forms.field}>
+        <label className={forms.label} htmlFor="hourlySendCap">
+          Primeiros contatos por hora
+        </label>
+        <input
+          id="hourlySendCap"
+          type="number"
+          min={0}
+          max={settings.hardDailyCap}
+          className={forms.input}
+          aria-describedby="hourlySendCap-hint"
+          {...form.register('hourlySendCap')}
+        />
+        <span id="hourlySendCap-hint" className={forms.hint}>
+          Vale para quaisquer 60 minutos seguidos: depois do último, a fila espera sozinha. 0 = sem limite por hora.
+        </span>
+        {errors.hourlySendCap && <span className={forms.error}>{errors.hourlySendCap.message}</span>}
       </div>
       <div className={forms.field}>
         <label className={forms.label} htmlFor="noResponseDays">

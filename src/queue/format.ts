@@ -72,9 +72,14 @@ export function queueStatusText(today: QueueToday, now: number): string | null {
   if (today.sentToday >= today.dailyCap) return 'limite do dia atingido'
   if (today.nextReleaseAt) {
     const at = new Date(today.nextReleaseAt).getTime()
-    return at - now > 60 * 60 * 1000
-      ? `próximo às ${formatOwnerTime(today.nextReleaseAt, today.ownerTimeZone, new Date(now))}`
-      : `próximo em ${countdown(today.nextReleaseAt, now)}`
+    const next =
+      at - now > 60 * 60 * 1000
+        ? `próximo às ${formatOwnerTime(today.nextReleaseAt, today.ownerTimeZone, new Date(now))}`
+        : `próximo em ${countdown(today.nextReleaseAt, now)}`
+    // Se a janela do cliente abre ainda mais tarde, quem segura é ela.
+    return today.hourlyLimited && today.nextReleaseAt === today.nextAllowedAt
+      ? `limite de ${today.hourlyCap} por hora, ${next}`
+      : next
   }
   return today.items.some((item) => item.status === 'NA_FILA') ? 'aguardando janela' : 'fila vazia'
 }

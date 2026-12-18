@@ -72,6 +72,10 @@ export interface QueueToday {
   brakeActive: boolean
   brakeReason: string | null
   nextAllowedAt: string | null
+  /** Limite por hora (0 = sem). */
+  hourlyCap: number
+  /** Quem segura o próximo é o limite por hora, não o intervalo. */
+  hourlyLimited: boolean
   /** Quando o próximo item deve ser liberado ("próximo em 2:13"). */
   nextReleaseAt: string | null
   items: QueueItem[]

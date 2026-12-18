@@ -27,6 +27,8 @@ export interface Settings {
   signature: string | null
   dailySendCap: number
   minSendIntervalMinutes: number
+  /** Primeiros contatos em qualquer janela de 60 minutos (0 = sem limite por hora). */
+  hourlySendCap: number
   /** Teto fixo no código (o campo não passa disso). */
   hardDailyCap: number
   /** Define o "hoje" do limite diário. */
@@ -73,6 +75,7 @@ export type SettingsInput = Pick<
   | 'signature'
   | 'dailySendCap'
   | 'minSendIntervalMinutes'
+  | 'hourlySendCap'
   | 'noResponseDays'
   | 'firstContactMode'
 >

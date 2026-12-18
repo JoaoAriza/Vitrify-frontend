@@ -18,6 +18,8 @@ function today(overrides: Partial<QueueToday>): QueueToday {
     brakeActive: false,
     brakeReason: null,
     nextAllowedAt: null,
+    hourlyCap: 5,
+    hourlyLimited: false,
     nextReleaseAt: null,
     items: [],
     review: [],
@@ -32,6 +34,17 @@ describe('contador da fila', () => {
 
   it('mais de 1 h: mostra o horário no meu fuso', () => {
     expect(queueStatusText(today({ nextReleaseAt: '2026-12-02T17:00:00Z' }), NOW)).toBe('próximo às 14:00')
+  })
+
+  it('diz quando quem segura é o limite por hora', () => {
+    const at = '2026-12-02T13:41:20Z'
+    expect(queueStatusText(today({ nextAllowedAt: at, nextReleaseAt: at, hourlyLimited: true }), NOW)).toBe(
+      'limite de 5 por hora, próximo em 41:20',
+    )
+    // A janela do cliente abre depois da hora: a espera é dela.
+    expect(
+      queueStatusText(today({ nextAllowedAt: at, nextReleaseAt: '2026-12-02T17:00:00Z', hourlyLimited: true }), NOW),
+    ).toBe('próximo às 14:00')
   })
 
   it('antes da geração, pausada e limite atingido', () => {

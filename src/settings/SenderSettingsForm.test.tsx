@@ -13,6 +13,7 @@ const SETTINGS: Settings = {
   signature: null,
   dailySendCap: 20,
   minSendIntervalMinutes: 3,
+  hourlySendCap: 5,
   hardDailyCap: 50,
   ownerTimeZone: 'America/Sao_Paulo',
   clientWindow: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], slots: [{ start: '09:00', end: '11:30' }] },
@@ -75,10 +76,31 @@ describe('SenderSettingsForm', () => {
       senderCompany: 'Vitrify Sites',
       dailySendCap: 30,
       minSendIntervalMinutes: 3,
+      hourlySendCap: 5,
       noResponseDays: 7,
       signature: null,
       firstContactMode: 'IMAGEM',
     })
+  })
+
+  it('limite por hora: aceita 0 (sem limite) e recusa acima do teto', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const field = screen.getByLabelText('Primeiros contatos por hora')
+    expect(field).toHaveValue(5)
+    expect(field).toHaveAccessibleDescription(/60 minutos seguidos/)
+    await user.clear(field)
+    await user.type(field, '51')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('No máximo 50 por hora.')).toBeInTheDocument()
+    expect(updateSettings).not.toHaveBeenCalled()
+
+    await user.clear(field)
+    await user.type(field, '0')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Configurações salvas.')).toBeInTheDocument()
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ hourlySendCap: 0 }))
   })
 
   it('troca o primeiro contato para só texto e explica o que muda', async () => {

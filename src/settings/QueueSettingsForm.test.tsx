@@ -14,6 +14,7 @@ const SETTINGS: Settings = {
   signature: null,
   dailySendCap: 20,
   minSendIntervalMinutes: 3,
+  hourlySendCap: 5,
   hardDailyCap: 50,
   ownerTimeZone: 'America/Sao_Paulo',
   clientWindow: {

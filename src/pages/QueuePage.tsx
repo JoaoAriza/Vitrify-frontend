@@ -107,7 +107,7 @@ export function QueuePage() {
   const skipped = q.items.filter((item) => item.status === 'PULADO')
   const paused = q.status === 'PAUSADA'
   const busy = action.isPending || send.isPending
-  // Intervalo mínimo correndo ou limite do dia atingido: o backend recusaria de qualquer jeito.
+  // Intervalo mínimo correndo, limite por hora ou limite do dia atingido: o backend recusaria de qualquer jeito.
   const waitingForSlot = q.nextAllowedAt !== null || q.sentToday >= q.dailyCap
 
   const askPermission = async () => setPermission(await Notification.requestPermission())
@@ -267,7 +267,7 @@ export function QueuePage() {
                       type="button"
                       className={styles.iconButton}
                       disabled={busy || paused || waitingForSlot || !item.windowOpen || item.blockers.length > 0}
-                      title="Fura a ordem de liberação; o limite e o intervalo continuam valendo"
+                      title="Fura a ordem de liberação; os limites e o intervalo continuam valendo"
                       onClick={() => send.mutate(item)}
                     >
                       Enviar agora
