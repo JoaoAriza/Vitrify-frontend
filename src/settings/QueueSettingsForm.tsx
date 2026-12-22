@@ -80,7 +80,8 @@ export function QueueSettingsForm({ settings }: { settings: Settings }) {
         ownerAvailability: { timeZone: v.ownerTimeZone.trim(), days: v.ownerDays, slots: v.ownerSlots },
         queueGenerationTime: v.queueGenerationTime,
         diversityMaxPct: Number(v.diversityMaxPct),
-        brakeRefusalPct: Number(v.brakeRefusalPct),
+        // Vazio não é 0 (que tira as recusas do freio): NaN vira null no JSON, e o backend acusa o campo.
+        brakeRefusalPct: v.brakeRefusalPct.trim() === '' ? NaN : Number(v.brakeRefusalPct),
         brakeBlockCount: Number(v.brakeBlockCount),
       }),
     onMutate: () => {
@@ -183,7 +184,7 @@ export function QueueSettingsForm({ settings }: { settings: Settings }) {
         />
         <NumberField
           id="brakeRefusalPct"
-          label="Freio: % de “sem interesse” em 7 dias"
+          label="Freio: % de recusas em 7 dias (0 = não contam)"
           value={values.brakeRefusalPct}
           onChange={(v) => set('brakeRefusalPct', v)}
           error={errors.brakeRefusalPct}
@@ -197,8 +198,8 @@ export function QueueSettingsForm({ settings }: { settings: Settings }) {
         />
       </div>
       <span className={forms.hint}>
-        O freio corta o limite diário pela metade por 7 dias. O percentual só vale a partir de 5 respostas na semana
-        (“sem resposta” não conta).
+        O freio corta o limite diário pela metade por 7 dias. Bloqueio e denúncia sempre contam. Com o percentual acima
+        de 0, contam também “sem interesse”, “recebe muitas ofertas” e “faz com IA”, a partir de 5 respostas na semana.
       </span>
 
       <div className={forms.actions}>

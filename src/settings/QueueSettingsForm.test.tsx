@@ -75,6 +75,21 @@ describe('QueueSettingsForm', () => {
     })
   })
 
+  it('freio: 0 tira as recusas da conta, mas campo vazio não vira 0', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const pct = screen.getByLabelText('Freio: % de recusas em 7 dias (0 = não contam)')
+
+    await user.clear(pct)
+    await user.click(screen.getByRole('button', { name: 'Salvar fila do dia' }))
+    expect(updateQueueSettings).toHaveBeenLastCalledWith(expect.objectContaining({ brakeRefusalPct: NaN }))
+
+    await user.clear(pct)
+    await user.type(pct, '0')
+    await user.click(screen.getByRole('button', { name: 'Salvar fila do dia' }))
+    expect(updateQueueSettings).toHaveBeenLastCalledWith(expect.objectContaining({ brakeRefusalPct: 0 }))
+  })
+
   it('mostra o erro de cada campo que o backend recusou', async () => {
     vi.mocked(updateQueueSettings).mockRejectedValue(
       httpError(400, {

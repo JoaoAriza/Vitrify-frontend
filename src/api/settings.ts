@@ -40,6 +40,7 @@ export interface Settings {
   /** "HH:mm" no meu fuso. */
   queueGenerationTime: string
   diversityMaxPct: number
+  /** % de recusas em 7 dias que liga o freio (0 = recusa não conta). */
   brakeRefusalPct: number
   brakeBlockCount: number
   /** Limite local de requisições de busca no Google por mês. */
