@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-export type NavIcon = 'painel' | 'buscas' | 'fila' | 'clientes' | 'relatorios'
+export type NavIcon = 'painel' | 'buscas' | 'fila' | 'respostas' | 'clientes' | 'relatorios'
 
 /** Ícones do menu lateral: traço na cor do texto, 20 px. */
 function icon(children: ReactElement) {
@@ -39,6 +39,12 @@ export const NAV_ICONS: Record<NavIcon, ReactElement> = {
     <>
       <path d="M8 6h13M8 12h13M8 18h13" />
       <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </>,
+  ),
+  respostas: icon(
+    <>
+      <path d="M21 11.5a8 8 0 0 1-8 8H4l2.2-3A8 8 0 1 1 21 11.5z" />
+      <path d="M9.5 11.8l2.3 2.3 4-4.2" />
     </>,
   ),
   clientes: icon(

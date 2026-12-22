@@ -1,0 +1,205 @@
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: 1.5rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  margin: var(--space-4) 0;
+}
+
+.search {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.day {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+/* Data de outro dia fica à vista: ela vale para todos os cliques até eu mudar. */
+.day[data-fixed='true'] {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.list,
+.recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+}
+
+.who a {
+  font-weight: 600;
+}
+
+.sent {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  padding: 0 var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.answer {
+  position: relative;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.buttons button {
+  font-size: 0.875rem;
+}
+
+.buttons button:hover:enabled {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.buttons button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.other {
+  width: 11rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.875rem;
+}
+
+.rowError {
+  margin: 0;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+/* O "Desfazer" fica na ponta: um clique duplo num botão não cai nele. */
+.done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.done strong {
+  color: var(--color-success);
+}
+
+.doneActions {
+  display: inline-flex;
+  gap: var(--space-4);
+}
+
+.side {
+  position: sticky;
+  top: calc(56px + var(--space-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.recent {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.recentItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-2) 0;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recentItem:last-child {
+  border-bottom: none;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    position: static;
+  }
+
+  .sent {
+    margin-left: 0;
+  }
+}

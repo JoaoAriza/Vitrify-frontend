@@ -66,6 +66,7 @@ describe('AppLayout', () => {
       'Painel',
       'Buscas',
       'Fila do dia',
+      'Respostas',
       'Clientes',
       'Relatórios',
     ])

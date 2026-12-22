@@ -4,13 +4,13 @@ import { Link, useParams } from 'react-router'
 import { getClient, type ClientStatus } from '../api/clients'
 import { addNote, fetchTimeline, markResponded, type TimelineEvent } from '../api/outcomes'
 import { toProblem } from '../api/problem'
-import { PENDING_VIDEOS_KEY } from '../api/videos'
 import { ClientHeader } from '../clients/ClientHeader'
 import { STATUS_LABELS } from '../clients/constants'
 import { clientMeta } from '../clients/format'
 import { formatDateTime } from '../contact/format'
 import { OutcomeForm } from '../outcome/OutcomeForm'
 import { TIMELINE_LABELS } from '../outcome/labels'
+import { refreshAfterAnswer } from '../outcome/refresh'
 import forms from '../styles/forms.module.css'
 import styles from '../outcome/Outcome.module.css'
 
@@ -40,16 +40,7 @@ export function HistoryPage() {
   const client = useQuery({ queryKey: ['client', id], queryFn: () => getClient(id) })
   const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => fetchTimeline(id) })
 
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['timeline', id] }),
-      queryClient.invalidateQueries({ queryKey: ['client', id] }),
-      queryClient.invalidateQueries({ queryKey: ['clients'] }),
-      queryClient.invalidateQueries({ queryKey: ['contact-preview', id] }),
-      queryClient.invalidateQueries({ queryKey: ['proposal', id] }), // respondeu libera, recusou impede
-      queryClient.invalidateQueries({ queryKey: PENDING_VIDEOS_KEY }),
-      queryClient.invalidateQueries({ queryKey: ['queue'] }), // recusas mexem no freio
-    ])
+  const refresh = () => refreshAfterAnswer(queryClient, id)
 
   const responded = useMutation({
     mutationFn: () => markResponded(id, note.trim() || null),

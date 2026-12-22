@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { AppLayout } from './layout/AppLayout'
+import { AnswersPage } from './pages/AnswersPage'
 import { ClientFormPage } from './pages/ClientFormPage'
 import { ContactPage } from './pages/ContactPage'
 import { ClientsPage } from './pages/ClientsPage'
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'fila', element: <QueuePage /> },
+          { path: 'respostas', element: <AnswersPage /> },
           { path: 'buscas', element: <SearchesPage /> },
           { path: 'buscas/carregando', element: <SearchLoadingPage /> },
           { path: 'buscas/:id', element: <SearchResultsPage /> },

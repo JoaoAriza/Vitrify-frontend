@@ -11,6 +11,7 @@ const SECTIONS: { to: string; label: string; icon: NavIcon; end?: boolean }[] = 
   { to: '/', label: 'Painel', icon: 'painel', end: true },
   { to: '/buscas', label: 'Buscas', icon: 'buscas' },
   { to: '/fila', label: 'Fila do dia', icon: 'fila' },
+  { to: '/respostas', label: 'Respostas', icon: 'respostas' },
   { to: '/clientes', label: 'Clientes', icon: 'clientes' },
   { to: '/relatorios', label: 'Relatórios', icon: 'relatorios' },
 ]

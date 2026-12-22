@@ -64,7 +64,9 @@ export function PendingVideos() {
         </p>
       )}
       {videos.data.length === 0 ? (
-        <p className={forms.hint}>Ninguém esperando vídeo. Registre “amostra aceita” no Histórico do cliente.</p>
+        <p className={forms.hint}>
+          Ninguém esperando vídeo. Registre “amostra aceita” em <Link to="/respostas">Respostas</Link>.
+        </p>
       ) : (
         <ul className={styles.timeline}>
           {videos.data.map((video) => {

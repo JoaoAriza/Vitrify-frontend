@@ -57,7 +57,7 @@ describe('HistoryPage', () => {
     vi.mocked(fetchTimeline).mockReset().mockResolvedValue(TIMELINE)
     vi.mocked(fetchProposalOptions).mockReset().mockResolvedValue(PROPOSAL)
     vi.mocked(registerOutcome).mockReset()
-    vi.mocked(markResponded).mockReset().mockResolvedValue()
+    vi.mocked(markResponded).mockReset().mockResolvedValue({ id: 'e1' })
     vi.mocked(addNote).mockReset().mockResolvedValue()
   })
 

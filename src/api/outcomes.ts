@@ -6,6 +6,8 @@ export type RefusalReason =
   | 'JA_TEM_SITE'
   | 'PRECO'
   | 'SEM_INTERESSE'
+  | 'RECEBE_MUITAS_OFERTAS'
+  | 'FAZ_COM_IA'
   | 'SEM_TEMPO_AGORA'
   | 'NAO_E_O_DONO'
   | 'BLOQUEOU_OU_DENUNCIOU'
@@ -71,8 +73,14 @@ export async function registerOutcome(clientId: string, input: OutcomeInput): Pr
   return data
 }
 
-export async function markResponded(clientId: string, note: string | null): Promise<void> {
-  await api.post(`/api/clients/${clientId}/responded`, { note })
+/** respondedOn "2026-12-01"; null = agora. */
+export async function markResponded(
+  clientId: string,
+  note: string | null,
+  respondedOn: string | null = null,
+): Promise<{ id: string }> {
+  const { data } = await api.post<{ id: string }>(`/api/clients/${clientId}/responded`, { note, respondedOn })
+  return data
 }
 
 export async function addNote(clientId: string, note: string): Promise<void> {
