@@ -31,6 +31,7 @@ const SEARCH = {
   status: 'DONE',
   resultsCount: 42,
   importedCount: 3,
+  deadSites: 2,
   requestsUsed: 3,
   createdAt: '2026-11-28T15:00:00Z',
 } as Search
@@ -309,9 +310,8 @@ describe('SearchesPage', () => {
     expect(screen.getByText(/Geocoding \(cidade inteira\)/)).toHaveTextContent(
       'Geocoding (cidade inteira): 2 / 10.000 grátis (limite local 9.000)',
     )
-    expect(await screen.findByRole('link', { name: 'padaria Zona 7, Maringá, PR, Brasil' })).toHaveAttribute(
-      'href',
-      '/buscas/s1',
-    )
+    const link = await screen.findByRole('link', { name: 'padaria Zona 7, Maringá, PR, Brasil' })
+    expect(link).toHaveAttribute('href', '/buscas/s1')
+    expect(link.closest('tr')).toHaveTextContent('42 · 2 com site fora do ar')
   })
 })

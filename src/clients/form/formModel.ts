@@ -62,6 +62,7 @@ export interface ClientFormValues {
   legalInfo: string
   /** null = cadastro novo em que a caixa não foi tocada: o backend decide pelo ramo. */
   servesAtCustomer: boolean | null
+  deadWebsite: string
 }
 
 /** O textarea da composição → a lista, sem linhas vazias. */
@@ -91,6 +92,7 @@ export const clientFormSchema = z.object({
   whatsappMode: z.enum(['auto', 'on', 'off']),
   email: z.union([z.literal(''), z.email('E-mail inválido.')]),
   website: z.string().max(2048),
+  deadWebsite: z.string().max(2048),
   instagram: z.string().max(300),
   facebook: z.string().max(300),
   tagline: z.string().max(200),
@@ -194,6 +196,7 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     testimonials: [],
     legalInfo: '',
     servesAtCustomer: null,
+    deadWebsite: '',
   }
 }
 
@@ -250,6 +253,7 @@ export function clientToForm(client: Client): ClientFormValues {
     testimonials: (client.testimonials ?? []).map((t) => ({ text: t.text, author: t.author, rating: t.rating })),
     legalInfo: client.legalInfo ?? '',
     servesAtCustomer: client.servesAtCustomer ?? false,
+    deadWebsite: client.deadWebsite ?? '',
   }
 }
 
@@ -299,6 +303,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     testimonials: values.testimonials.map((t) => ({ text: t.text.trim(), author: t.author.trim(), rating: t.rating })),
     legalInfo: orNull(values.legalInfo),
     servesAtCustomer: values.servesAtCustomer,
+    deadWebsite: orNull(values.deadWebsite),
   }
 }
 
@@ -312,6 +317,7 @@ const TOP_LEVEL_FIELDS = new Set<string>([
   'phone',
   'email',
   'website',
+  'deadWebsite',
   'instagram',
   'facebook',
   'tagline',

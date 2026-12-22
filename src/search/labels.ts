@@ -11,6 +11,7 @@ export const SEARCH_STATUS_LABELS: Record<SearchStatus, string> = {
 export const WEBSITE_LABELS: Record<WebsiteKind, string> = {
   NONE: 'Sem site',
   SOCIAL: 'Só rede social',
+  DEAD: 'Site fora do ar',
   SITE: 'Tem site',
 }
 

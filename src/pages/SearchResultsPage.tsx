@@ -175,6 +175,12 @@ export function SearchResultsPage() {
           {SEARCH_STATUS_LABELS[data.status]} · {data.resultsCount} resultado(s) · {data.importedCount} importado(s) ·{' '}
           {data.requestsUsed} requisição(ões)
         </p>
+        {data.deadSites > 0 && (
+          <p className={forms.hint}>
+            <strong>{data.deadSites} com site fora do ar</strong>: o Google tem o link, mas o endereço não existe mais. O
+            primeiro contato avisa disso.
+          </p>
+        )}
         {data.outsideCity > 0 && (
           <p className={forms.hint}>
             {data.outsideCity} resultado(s) de outra cidade ficaram de fora
@@ -236,7 +242,7 @@ export function SearchResultsPage() {
       )}
 
       <div className={styles.toolbar}>
-        <label className={forms.checkbox}>
+        <label className={forms.checkbox} title="Inclui quem só tem rede social e quem está com o site fora do ar">
           <input type="checkbox" checked={!!effective.semSite} onChange={(e) => setFilter({ semSite: e.target.checked })} />{' '}
           Só sem site
         </label>

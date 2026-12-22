@@ -1,7 +1,8 @@
 import { api } from './client'
 
 export type SearchStatus = 'RUNNING' | 'DONE' | 'FAILED'
-export type WebsiteKind = 'NONE' | 'SOCIAL' | 'SITE'
+/** DEAD = o Google tem o link, mas o domínio não existe mais. */
+export type WebsiteKind = 'NONE' | 'SOCIAL' | 'DEAD' | 'SITE'
 export type KnownStatus = 'VISTO' | 'DESCARTADO' | 'IMPORTADO' | 'CONTATADO'
 /** SIMPLES = uma consulta (até 60); GRADE = a cidade inteira, em células (fase 8). */
 export type SearchMode = 'SIMPLES' | 'GRADE'
@@ -62,6 +63,8 @@ export interface Search {
   requestsUsed: number
   resultsCount: number
   importedCount: number
+  /** Com o site fora do ar e ainda não importados nem descartados. */
+  deadSites: number
   /** FAILED: o motivo; DONE: aviso de parada no meio (ex.: cota). */
   error: string | null
   createdAt: string

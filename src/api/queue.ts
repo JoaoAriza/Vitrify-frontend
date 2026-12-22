@@ -46,6 +46,10 @@ export interface QueueItem {
   followUp: string | null
   /** De que jeito sai (ou saiu) o primeiro contato. */
   firstContactMode: FirstContactMode | null
+  /** O site do Google que está fora do ar e que a mensagem cita (null = mensagem normal). */
+  deadSite: string | null
+  /** A ficha no Google, para conferir se o link ainda está lá. */
+  googleMapsUri: string | null
 }
 
 /** Adiado 3 vezes: só volta se eu fixar. */

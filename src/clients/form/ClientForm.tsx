@@ -202,6 +202,15 @@ export function ClientForm({
             <Field name="website" label="Site atual" hint="Vazio se não tem site.">
               <input id="website" className={forms.input} placeholder="padaria.com.br" {...register('website')} />
             </Field>
+            {defaultValues.deadWebsite && (
+              <Field
+                name="deadWebsite"
+                label="Site fora do ar"
+                hint="O link que está no Google e não abre mais: o primeiro contato avisa disso. Apague para sair a mensagem normal."
+              >
+                <input id="deadWebsite" className={forms.input} {...register('deadWebsite')} />
+              </Field>
+            )}
             <Field name="instagram" label="Instagram">
               <input id="instagram" className={forms.input} placeholder="@perfil" {...register('instagram')} />
             </Field>

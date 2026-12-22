@@ -18,6 +18,7 @@ import {
 } from '../api/queue'
 import type { FirstContactMode } from '../api/settings'
 import { LOCALE_LABELS } from '../clients/constants'
+import { DeadSiteNote } from '../contact/DeadSiteNote'
 import { FollowUpPreview } from '../contact/FollowUp'
 import { formatTime } from '../contact/format'
 import { openFirstContact } from '../contact/sendFlow'
@@ -412,6 +413,7 @@ function Compose({ item }: { item: QueueItem }) {
   return (
     <div className={styles.compose}>
       <div className={styles.composeText}>
+        {item.deadSite && <DeadSiteNote site={item.deadSite} mapsUri={item.googleMapsUri} />}
         <p className={styles.messageText}>{item.message ?? '—'}</p>
         <FollowUpPreview text={item.followUp} after={item.firstContactMode === 'VIDEO' ? 'vídeo' : 'imagem'} />
       </div>

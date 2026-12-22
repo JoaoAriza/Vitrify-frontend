@@ -8,8 +8,11 @@ import type { SentState } from './SentNotice'
 import { openBlankTab, sendTabTo } from './whatsapp'
 import styles from './Contact.module.css'
 
-/** A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. */
-const PURPOSE_SHORT: Record<Exclude<TemplatePurpose, 'PROPOSTA'>, string> = {
+/**
+ * A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. A do site fora do ar também: só serve
+ * de primeiro contato, e só para quem tem esse site.
+ */
+const PURPOSE_SHORT: Partial<Record<TemplatePurpose, string>> = {
   AMOSTRA: 'primeiro contato com imagem',
   CONVITE: 'primeiro contato só texto',
   AMOSTRA_VIDEO: 'primeiro contato com vídeo',
@@ -51,9 +54,10 @@ export function ConversationPanel({ clientId, locale, onSent }: ConversationPane
     onError: (e) => setError(toProblem(e).detail),
   })
 
-  const options = (templates.data ?? []).flatMap((t) =>
-    t.locale === locale && t.purpose !== 'PROPOSTA' ? [{ ...t, purpose: PURPOSE_SHORT[t.purpose] }] : [],
-  )
+  const options = (templates.data ?? []).flatMap((t) => {
+    const purpose = PURPOSE_SHORT[t.purpose]
+    return t.locale === locale && purpose ? [{ ...t, purpose }] : []
+  })
   const p = preview.data
 
   return (

@@ -6,6 +6,7 @@ import { toProblem } from '../api/problem'
 import { openQueueItem, pinToQueue, QUEUE_KEY } from '../api/queue'
 import { LOCALE_LABELS, TEMPLATES } from '../clients/constants'
 import forms from '../styles/forms.module.css'
+import { DeadSiteNote } from './DeadSiteNote'
 import { FollowUpPreview } from './FollowUp'
 import type { SentState } from './SentNotice'
 import { openFirstContact } from './sendFlow'
@@ -111,6 +112,8 @@ export function FirstContactPanel({ clientId, businessName, onSent }: FirstConta
           ))}
         </ul>
       )}
+
+      {p.deadSite && <DeadSiteNote site={p.deadSite} mapsUri={p.googleMapsUri} />}
 
       <div className={styles.compose}>
         <div className={styles.message}>

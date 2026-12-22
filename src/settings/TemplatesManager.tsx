@@ -21,6 +21,7 @@ const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
   AMOSTRA: 'Primeiro contato com imagem',
   CONVITE: 'Primeiro contato só texto',
   AMOSTRA_VIDEO: 'Primeiro contato com vídeo',
+  SITE_FORA_DO_AR: 'Primeiro contato: site fora do ar',
   VIDEO: 'Envio do vídeo (depois do aceite)',
   BENEFICIOS_AMOSTRA: 'Benefícios após o primeiro contato (imagem ou vídeo)',
   BENEFICIOS_VIDEO: 'Benefícios após o vídeo do aceite',
@@ -28,7 +29,17 @@ const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
 }
 
 const VARIABLES = ['estabelecimento', 'cidade', 'meuNome', 'minhaEmpresa', 'link']
-const PROPOSAL_VARIABLES = ['estabelecimento', 'cidade', 'pacote', 'itens', 'valores', 'meuNome', 'minhaEmpresa']
+const PURPOSE_VARIABLES: Partial<Record<TemplatePurpose, string[]>> = {
+  PROPOSTA: ['estabelecimento', 'cidade', 'pacote', 'itens', 'valores', 'meuNome', 'minhaEmpresa'],
+  SITE_FORA_DO_AR: ['estabelecimento', 'cidade', 'siteAntigo', 'meuNome', 'minhaEmpresa'],
+}
+
+const LINK_HINT = '{{link}} fica vazio enquanto as vitrines só existem neste PC.'
+const PURPOSE_HINTS: Partial<Record<TemplatePurpose, string>> = {
+  PROPOSTA:
+    '{{pacote}} é o nome do nível, {{itens}} é a lista do que ele inclui e {{valores}} são a criação e a mensalidade. Os três saem no idioma do cliente.',
+  SITE_FORA_DO_AR: '{{siteAntigo}} é o endereço que não abre mais, como está no Google (sem “https://” nem “www.”).',
+}
 
 type Editing = { id: string | null; input: TemplateInput }
 
@@ -153,7 +164,7 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: (save
           Mensagem
         </label>
         <div className={styles.chips} aria-label="Inserir variável">
-          {(input.purpose === 'PROPOSTA' ? PROPOSAL_VARIABLES : VARIABLES).map((v) => (
+          {(PURPOSE_VARIABLES[input.purpose] ?? VARIABLES).map((v) => (
             <button key={v} type="button" className={styles.chip} onClick={() => insertVariable(v)}>
               {`{{${v}}}`}
             </button>
@@ -168,11 +179,7 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: (save
           onChange={(e) => setInput({ ...input, body: e.target.value })}
           aria-invalid={errors.body || unknown.length ? 'true' : 'false'}
         />
-        <span className={forms.hint}>
-          {input.purpose === 'PROPOSTA'
-            ? '{{pacote}} é o nome do nível, {{itens}} é a lista do que ele inclui e {{valores}} são a criação e a mensalidade. Os três saem no idioma do cliente.'
-            : '{{link}} fica vazio enquanto as vitrines só existem neste PC.'}
-        </span>
+        <span className={forms.hint}>{PURPOSE_HINTS[input.purpose] ?? LINK_HINT}</span>
         {errors.body && <span className={forms.error}>{errors.body}</span>}
         {!errors.body && unknown.length > 0 && (
           <span className={forms.error} role="alert">
@@ -225,11 +232,12 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: (save
 const SECTIONS: { title: string; hint?: string; purposes: { purpose: TemplatePurpose; label: string }[] }[] = [
   {
     title: 'Primeiro contato',
-    hint: 'Sai o que está “em uso”: o jeito escolhido em Remetente e limites › Primeiro contato.',
+    hint: 'Sai o que está “em uso”: o jeito escolhido em Remetente e limites › Primeiro contato. Para quem tem no Google um site fora do ar, sai o texto dele, sem precisar escolher.',
     purposes: [
       { purpose: 'AMOSTRA', label: 'Com imagem' },
       { purpose: 'CONVITE', label: 'Só texto' },
       { purpose: 'AMOSTRA_VIDEO', label: 'Com vídeo' },
+      { purpose: 'SITE_FORA_DO_AR', label: 'Site fora do ar (só texto)' },
     ],
   },
   {

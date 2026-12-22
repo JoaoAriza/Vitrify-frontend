@@ -357,7 +357,10 @@ export function SearchesPage() {
                       <Link to={`/buscas/${s.id}`}>{s.textQuery}</Link>
                     </td>
                     <td>{SEARCH_STATUS_LABELS[s.status]}</td>
-                    <td>{s.resultsCount}</td>
+                    <td>
+                      {s.resultsCount}
+                      {s.deadSites > 0 && <span className={forms.hint}> · {s.deadSites} com site fora do ar</span>}
+                    </td>
                     <td>{s.importedCount}</td>
                     <td>
                       {s.requestsUsed}

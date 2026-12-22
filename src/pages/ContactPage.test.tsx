@@ -70,6 +70,8 @@ const PREVIEW: ContactPreview = {
   brakeReason: null,
   followUp: null,
   firstContactMode: 'IMAGEM',
+  deadSite: null,
+  googleMapsUri: null,
 }
 
 const PINNED = { id: 'item1', clientId: 'c1' } as QueueItem
@@ -145,6 +147,14 @@ describe('ContactPage', () => {
 
     expect(await screen.findByText(/No WhatsApp, é só enviar o texto/)).toBeInTheDocument()
     expect(copyImageToClipboard).not.toHaveBeenCalled()
+  })
+
+  it('site fora do ar: avisa por que a mensagem é outra', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({ ...PREVIEW, firstContactMode: 'TEXTO', deadSite: 'sartoria.it' })
+    renderPage()
+
+    expect(await screen.findByText(/leva a sartoria\.it, que está fora do ar: sai só texto/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'na ficha do Google' })).not.toBeInTheDocument() // sem ficha, sem link
   })
 
   it('com vídeo: mostra o vídeo no lugar da amostra e o envio baixa o vídeo', async () => {
@@ -272,6 +282,7 @@ describe('ContactPage', () => {
     vi.mocked(listTemplates).mockResolvedValue([
       { id: 't1', locale: 'pt-BR', purpose: 'VIDEO', name: 'Envio do vídeo', body: '', isDefault: true, updatedAt: '' },
       { id: 't2', locale: 'pt-BR', purpose: 'PROPOSTA', name: 'Proposta', body: '', isDefault: true, updatedAt: '' },
+      { id: 't3', locale: 'pt-BR', purpose: 'SITE_FORA_DO_AR', name: 'Fora', body: '', isDefault: true, updatedAt: '' },
     ])
     vi.mocked(fetchContacts).mockResolvedValue([
       {
@@ -302,7 +313,7 @@ describe('ContactPage', () => {
     expect(screen.queryByRole('button', { name: 'Enviar agora' })).not.toBeInTheDocument()
     expect(screen.getByText('Primeiro contato', { selector: 'strong' })).toBeInTheDocument()
     expect(await screen.findByText('O cliente ainda não respondeu.')).toBeInTheDocument()
-    // O texto da proposta precisa do nível e dos valores: não aparece entre os textos da conversa.
+    // O da proposta (precisa do nível e dos valores) e o do site fora do ar (só primeiro contato) não aparecem aqui.
     const options = [...(screen.getByLabelText('Texto pronto') as HTMLSelectElement).options].map((o) => o.text)
     expect(options).toEqual(['Nenhum — só abrir a conversa', 'Envio do vídeo (vídeo)'])
   })

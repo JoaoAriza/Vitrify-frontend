@@ -70,6 +70,8 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     videoUrl: null,
     videoPosterUrl: null,
     firstContactMode: 'IMAGEM',
+    deadSite: null,
+    googleMapsUri: null,
     ...overrides,
   }
 }
@@ -202,6 +204,24 @@ describe('QueuePage', () => {
     expect(copyImageToClipboard).not.toHaveBeenCalled()
     expect(downloadFile).not.toHaveBeenCalled()
     expect(screen.queryByText(/Baixar PNG/)).not.toBeInTheDocument()
+  })
+
+  it('site fora do ar: diz por que sai só texto e leva à ficha do Google para conferir', async () => {
+    const released = item({
+      ...RELEASED,
+      pngUrl: null,
+      firstContactMode: 'TEXTO',
+      deadSite: 'sartoria.it',
+      googleMapsUri: 'https://maps.google.com/?cid=1',
+    })
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released, A] }))
+    renderPage()
+
+    expect(await screen.findByText(/O link do site no Google leva a sartoria\.it, que está fora do ar/)).toBeInTheDocument()
+    const maps = screen.getByRole('link', { name: 'na ficha do Google' }) // só no dele, não no da Padaria A
+    expect(maps).toHaveAttribute('href', 'https://maps.google.com/?cid=1')
+    expect(maps).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText(/com o texto: é só enviar/)).toBeInTheDocument()
   })
 
   it('com vídeo: mostra o vídeo, baixa o envio.mp4 ao abrir o WhatsApp e não copia imagem', async () => {

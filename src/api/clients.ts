@@ -194,6 +194,8 @@ export interface Client {
   legalInfo: string | null
   /** Vai até o cliente e não recebe ninguém no local (eletricista, encanador…). */
   servesAtCustomer: boolean
+  /** O link que está no Google e leva a um domínio que não existe mais: o primeiro contato avisa disso. */
+  deadWebsite: string | null
 }
 
 export interface ClientSummary {
@@ -252,6 +254,8 @@ export interface ClientPayload {
   legalInfo: string | null
   /** null = o backend decide pelo ramo (eletricista e encanador vão até o cliente). */
   servesAtCustomer: boolean | null
+  /** null = a mensagem normal. */
+  deadWebsite: string | null
 }
 
 export interface ClientListParams {

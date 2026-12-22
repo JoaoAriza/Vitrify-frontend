@@ -42,6 +42,7 @@ const SEARCH: Search = {
   requestsUsed: 3,
   resultsCount: 3,
   importedCount: 0,
+  deadSites: 0,
   error: null,
   createdAt: '2026-11-28T15:00:00Z',
   finishedAt: '2026-11-28T15:00:05Z',
@@ -126,6 +127,27 @@ describe('SearchResultsPage', () => {
     vi.mocked(discardResult).mockReset()
     vi.mocked(requestWebCheck).mockReset()
     vi.mocked(decideWebLink).mockReset()
+  })
+
+  it('site fora do ar: selo próprio, o endereço morto à mostra e quantos são', async () => {
+    vi.mocked(getSearch).mockResolvedValue({ ...SEARCH, deadSites: 1 })
+    vi.mocked(fetchResults).mockResolvedValue([
+      result({ displayName: 'Sartoria Rita', websiteKind: 'DEAD', websiteUri: 'https://www.sartoria.it/', score: 80 }),
+    ])
+    renderPage()
+
+    const row = within((await screen.findByText('Sartoria Rita')).closest('tr')!)
+    expect(row.getByText('Site fora do ar')).toBeInTheDocument()
+    expect(row.getByRole('link', { name: 'sartoria.it' })).toBeInTheDocument()
+    expect(row.getByRole('button', { name: 'Importar' })).toBeEnabled()
+    expect(screen.getByText('1 com site fora do ar')).toBeInTheDocument()
+  })
+
+  it('sem nenhum site fora do ar, não fala disso', async () => {
+    renderPage()
+
+    await screen.findByText('Padaria Pão Quente')
+    expect(screen.queryByText(/fora do ar/)).not.toBeInTheDocument()
   })
 
   it('coluna Website: o endereço como no Maps, abrindo em aba nova; sem site, "—"; só http(s) vira link', async () => {

@@ -50,6 +50,7 @@ const CLIENT: Client = {
   testimonials: [{ text: 'Melhor pão da cidade.\nSempre quentinho.', author: 'Maria S.', rating: 5 }],
   legalInfo: null,
   servesAtCustomer: false,
+  deadWebsite: null,
 }
 
 describe('formModel', () => {
@@ -163,6 +164,7 @@ describe('formModel', () => {
 
   it('atende no cliente: cadastro novo sem mexer vai null (decide o ramo); depois, o que está no cadastro', () => {
     expect(formToPayload(emptyClientForm()).servesAtCustomer).toBeNull()
+    expect(formToPayload(emptyClientForm()).deadWebsite).toBeNull()
     expect(clientToForm({ ...CLIENT, servesAtCustomer: true }).servesAtCustomer).toBe(true)
     expect(formToPayload({ ...clientToForm(CLIENT), servesAtCustomer: true }).servesAtCustomer).toBe(true)
     expect(formToPayload(clientToForm(CLIENT)).servesAtCustomer).toBe(false)

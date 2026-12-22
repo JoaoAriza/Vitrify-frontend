@@ -129,6 +129,11 @@
   border-color: var(--color-warning);
 }
 
+.siteDEAD {
+  color: var(--color-text);
+  border-color: var(--color-danger);
+}
+
 .siteSITE {
   color: var(--color-text-muted);
 }

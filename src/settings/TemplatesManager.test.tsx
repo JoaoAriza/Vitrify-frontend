@@ -156,6 +156,7 @@ describe('TemplatesManager', () => {
       'Primeiro contato com imagem',
       'Primeiro contato só texto',
       'Primeiro contato com vídeo',
+      'Primeiro contato: site fora do ar',
       'Envio do vídeo (depois do aceite)',
       'Benefícios após o primeiro contato (imagem ou vídeo)',
       'Benefícios após o vídeo do aceite',
@@ -184,6 +185,27 @@ describe('TemplatesManager', () => {
 
     expect(screen.getByLabelText('Mensagem')).toHaveValue('{{valores}}')
     await waitFor(() => expect(previewTemplate).toHaveBeenCalledWith('{{valores}}', 'PROPOSTA'))
+  })
+
+  it('o texto do site fora do ar fica no primeiro contato e tem a variável do endereço antigo', async () => {
+    vi.mocked(listTemplates).mockResolvedValue([
+      ...TEMPLATES,
+      template({ id: 's', purpose: 'SITE_FORA_DO_AR', name: 'Site fora do ar', body: 'O link leva a {{siteAntigo}}' }),
+    ])
+    const user = userEvent.setup()
+    renderManager()
+
+    const first = within(await screen.findByRole('region', { name: 'Primeiro contato' }))
+    expect(first.getByText('O link leva a {{siteAntigo}}')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '{{siteAntigo}}' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Editar Site fora do ar (só texto)' }))
+
+    expect(screen.getByRole('button', { name: '{{siteAntigo}}' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '{{link}}' })).not.toBeInTheDocument()
+    expect(screen.getByText(/é o endereço que não abre mais/)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(previewTemplate).toHaveBeenCalledWith('O link leva a {{siteAntigo}}', 'SITE_FORA_DO_AR'),
+    )
   })
 
   it('o botão da variável insere no texto e a prévia usa dados de exemplo', async () => {

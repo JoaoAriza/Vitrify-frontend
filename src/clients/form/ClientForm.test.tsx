@@ -116,6 +116,7 @@ describe('ClientForm', () => {
     const onSubmit = vi.fn()
     renderForm(onSubmit)
 
+    expect(screen.queryByLabelText('Site fora do ar')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
 
     expect(await screen.findByText('Informe o nome do estabelecimento.')).toBeInTheDocument()
@@ -157,6 +158,23 @@ describe('ClientForm', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect((onSubmit.mock.calls[0][0] as ClientPayload).servesAtCustomer).toBe(true)
+  })
+
+  it('site fora do ar: só aparece para quem tem, vai junto ao salvar e apagar volta à mensagem normal', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit, { ...emptyClientForm(), deadWebsite: 'http://sartoria.it' })
+
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect((onSubmit.mock.calls[0][0] as ClientPayload).deadWebsite).toBe('http://sartoria.it')
+
+    await user.clear(screen.getByLabelText('Site fora do ar'))
+    expect(screen.getByLabelText('Site fora do ar')).toBeInTheDocument() // não some no meio da edição
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2))
+    expect((onSubmit.mock.calls[1][0] as ClientPayload).deadWebsite).toBeNull()
   })
 
   it('"colar lista" do cardápio vira itens com nome e preço', async () => {
