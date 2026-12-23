@@ -235,6 +235,13 @@ export function ClientForm({
           <ServicesEditor />
           <span className={forms.label}>Horário</span>
           <OpeningHoursEditor />
+          <label className={forms.checkbox}>
+            <input type="checkbox" {...register('googleHoursMissing')} /> A ficha do Google está sem horário
+          </label>
+          <p className={forms.hint}>
+            O primeiro contato avisa disso e sai só em texto. Não depende do horário acima, que é o da vitrine. Com um
+            site no cadastro sai a mensagem normal; com um site fora do ar, o aviso é o do site.
+          </p>
         </fieldset>
 
         <fieldset className={styles.section}>

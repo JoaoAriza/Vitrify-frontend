@@ -51,6 +51,7 @@ const CLIENT: Client = {
   legalInfo: null,
   servesAtCustomer: false,
   deadWebsite: null,
+  googleHoursMissing: false,
 }
 
 describe('formModel', () => {
@@ -160,6 +161,16 @@ describe('formModel', () => {
       'Padaria Lda · NIF 501234567',
     )
     expect(formToPayload({ ...clientToForm(CLIENT), legalInfo: '  NIF 501234567 ' }).legalInfo).toBe('NIF 501234567')
+  })
+
+  it('ficha do Google sem horário: vai e volta, sem mexer no horário da vitrine', () => {
+    expect(formToPayload(emptyClientForm()).googleHoursMissing).toBe(false)
+    const form = clientToForm({ ...CLIENT, googleHoursMissing: true })
+    expect(form.googleHoursMissing).toBe(true)
+    expect(formToPayload(form)).toMatchObject({
+      googleHoursMissing: true,
+      openingHours: formToPayload(clientToForm(CLIENT)).openingHours,
+    })
   })
 
   it('atende no cliente: cadastro novo sem mexer vai null (decide o ramo); depois, o que está no cadastro', () => {

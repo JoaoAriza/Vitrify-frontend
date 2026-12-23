@@ -177,6 +177,24 @@ describe('ClientForm', () => {
     expect((onSubmit.mock.calls[1][0] as ClientPayload).deadWebsite).toBeNull()
   })
 
+  it('ficha do Google sem horário: vai junto ao salvar e não depende do horário da vitrine', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderForm(onSubmit, { ...emptyClientForm(), googleHoursMissing: true })
+
+    await fillRequired(user)
+    const box = screen.getByRole('checkbox', { name: 'A ficha do Google está sem horário' })
+    expect(box).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0] as ClientPayload).toMatchObject({ googleHoursMissing: true, openingHours: null })
+
+    await user.click(box)
+    await user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2))
+    expect((onSubmit.mock.calls[1][0] as ClientPayload).googleHoursMissing).toBe(false)
+  })
+
   it('"colar lista" do cardápio vira itens com nome e preço', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     const user = userEvent.setup()

@@ -65,6 +65,8 @@ export interface Search {
   importedCount: number
   /** Com o site fora do ar e ainda não importados nem descartados. */
   deadSites: number
+  /** Sem site e com a ficha do Google sem horário, ainda não importados nem descartados. */
+  withoutHours: number
   /** FAILED: o motivo; DONE: aviso de parada no meio (ex.: cota). */
   error: string | null
   createdAt: string
@@ -144,6 +146,8 @@ export interface SearchResult {
   ratingCount: number | null
   primaryType: string | null
   googleMapsUri: string | null
+  /** A ficha do Google não mostra o horário. */
+  withoutHours: boolean
   score: number
   discarded: boolean
   importedClientId: string | null
@@ -227,6 +231,7 @@ export interface ResultQuery {
   comTelefone?: boolean
   notaMin?: number | null
   minAvaliacoes?: number | null
+  semHorario?: boolean
   descartados?: boolean
 }
 

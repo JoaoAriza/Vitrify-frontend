@@ -3,6 +3,7 @@ import { api } from './client'
 /**
  * Primeiro contato, um texto por jeito: AMOSTRA (com imagem), CONVITE (só texto), AMOSTRA_VIDEO (com vídeo).
  * SITE_FORA_DO_AR = o de quem tem no Google o link de um site que não existe mais; sai sozinho, só texto.
+ * SEM_HORARIO = o de quem tem a ficha do Google sem horário; sai como o de cima.
  * BENEFICIOS_* = a frase com os motivos para ter o site, que vai depois da imagem / do vídeo.
  * PROPOSTA = nível e preço; tem variáveis só dela (pacote, itens, valores).
  */
@@ -11,6 +12,7 @@ export type TemplatePurpose =
   | 'CONVITE'
   | 'AMOSTRA_VIDEO'
   | 'SITE_FORA_DO_AR'
+  | 'SEM_HORARIO'
   | 'VIDEO'
   | 'BENEFICIOS_AMOSTRA'
   | 'BENEFICIOS_VIDEO'

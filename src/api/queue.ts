@@ -48,7 +48,9 @@ export interface QueueItem {
   firstContactMode: FirstContactMode | null
   /** O site do Google que está fora do ar e que a mensagem cita (null = mensagem normal). */
   deadSite: string | null
-  /** A ficha no Google, para conferir se o link ainda está lá. */
+  /** A mensagem avisa que a ficha do Google está sem horário. */
+  googleHoursMissing: boolean
+  /** A ficha no Google, para conferir se o que a mensagem diz ainda vale. */
   googleMapsUri: string | null
 }
 

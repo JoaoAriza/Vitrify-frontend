@@ -181,6 +181,12 @@ export function SearchResultsPage() {
             primeiro contato avisa disso.
           </p>
         )}
+        {data.withoutHours > 0 && (
+          <p className={forms.hint}>
+            <strong>{data.withoutHours} sem horário no Google</strong>: não têm site e a ficha não diz quando abrem. O
+            primeiro contato avisa disso.
+          </p>
+        )}
         {data.outsideCity > 0 && (
           <p className={forms.hint}>
             {data.outsideCity} resultado(s) de outra cidade ficaram de fora
@@ -253,6 +259,14 @@ export function SearchResultsPage() {
             onChange={(e) => setFilter({ comTelefone: e.target.checked })}
           />{' '}
           Só com telefone
+        </label>
+        <label className={forms.checkbox} title="A ficha do Google não mostra o horário de funcionamento">
+          <input
+            type="checkbox"
+            checked={!!effective.semHorario}
+            onChange={(e) => setFilter({ semHorario: e.target.checked })}
+          />{' '}
+          Só sem horário
         </label>
         <label className={forms.checkbox}>
           Nota mín.{' '}
@@ -392,6 +406,7 @@ function ResultRow({
       <td>
         <div className={styles.nameCell}>
           <strong>{r.displayName}</strong>
+          {r.withoutHours && <span className={styles.known}>Sem horário no Google</span>}
           {r.known && <span className={styles.known}>{knownLabel(r.known)}</span>}
           {r.doNotContact && <span className={styles.dnc}>Não contatar</span>}
           <span className={forms.hint}>{r.formattedAddress}</span>

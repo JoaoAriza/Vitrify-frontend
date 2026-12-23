@@ -22,6 +22,7 @@ const PURPOSE_LABELS: Record<TemplatePurpose, string> = {
   CONVITE: 'Primeiro contato só texto',
   AMOSTRA_VIDEO: 'Primeiro contato com vídeo',
   SITE_FORA_DO_AR: 'Primeiro contato: site fora do ar',
+  SEM_HORARIO: 'Primeiro contato: ficha sem horário',
   VIDEO: 'Envio do vídeo (depois do aceite)',
   BENEFICIOS_AMOSTRA: 'Benefícios após o primeiro contato (imagem ou vídeo)',
   BENEFICIOS_VIDEO: 'Benefícios após o vídeo do aceite',
@@ -232,12 +233,13 @@ function TemplateEditor({ editing, onClose }: { editing: Editing; onClose: (save
 const SECTIONS: { title: string; hint?: string; purposes: { purpose: TemplatePurpose; label: string }[] }[] = [
   {
     title: 'Primeiro contato',
-    hint: 'Sai o que está “em uso”: o jeito escolhido em Remetente e limites › Primeiro contato. Para quem tem no Google um site fora do ar, sai o texto dele, sem precisar escolher.',
+    hint: 'Sai o que está “em uso”: o jeito escolhido em Remetente e limites › Primeiro contato. Para quem tem no Google um site fora do ar, ou a ficha sem horário, sai o texto próprio, sem precisar escolher.',
     purposes: [
       { purpose: 'AMOSTRA', label: 'Com imagem' },
       { purpose: 'CONVITE', label: 'Só texto' },
       { purpose: 'AMOSTRA_VIDEO', label: 'Com vídeo' },
       { purpose: 'SITE_FORA_DO_AR', label: 'Site fora do ar (só texto)' },
+      { purpose: 'SEM_HORARIO', label: 'Ficha sem horário (só texto)' },
     ],
   },
   {

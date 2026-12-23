@@ -63,6 +63,7 @@ export interface ClientFormValues {
   /** null = cadastro novo em que a caixa não foi tocada: o backend decide pelo ramo. */
   servesAtCustomer: boolean | null
   deadWebsite: string
+  googleHoursMissing: boolean
 }
 
 /** O textarea da composição → a lista, sem linhas vazias. */
@@ -156,6 +157,7 @@ export const clientFormSchema = z.object({
     .max(TESTIMONIALS_MAX, `No máximo ${TESTIMONIALS_MAX} depoimentos.`),
   legalInfo: z.string().max(300, 'No máximo 300 caracteres.'),
   servesAtCustomer: z.boolean().nullable(),
+  googleHoursMissing: z.boolean(),
 })
 
 const DEFAULT_RANGE: TimeRange = { open: '09:00', close: '18:00' }
@@ -197,6 +199,7 @@ export function emptyClientForm(countryCode = 'BR'): ClientFormValues {
     legalInfo: '',
     servesAtCustomer: null,
     deadWebsite: '',
+    googleHoursMissing: false,
   }
 }
 
@@ -254,6 +257,7 @@ export function clientToForm(client: Client): ClientFormValues {
     legalInfo: client.legalInfo ?? '',
     servesAtCustomer: client.servesAtCustomer ?? false,
     deadWebsite: client.deadWebsite ?? '',
+    googleHoursMissing: client.googleHoursMissing ?? false,
   }
 }
 
@@ -304,6 +308,7 @@ export function formToPayload(values: ClientFormValues): ClientPayload {
     legalInfo: orNull(values.legalInfo),
     servesAtCustomer: values.servesAtCustomer,
     deadWebsite: orNull(values.deadWebsite),
+    googleHoursMissing: values.googleHoursMissing,
   }
 }
 

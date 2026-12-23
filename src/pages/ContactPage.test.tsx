@@ -71,6 +71,7 @@ const PREVIEW: ContactPreview = {
   followUp: null,
   firstContactMode: 'IMAGEM',
   deadSite: null,
+  googleHoursMissing: false,
   googleMapsUri: null,
 }
 
@@ -155,6 +156,20 @@ describe('ContactPage', () => {
 
     expect(await screen.findByText(/leva a sartoria\.it, que está fora do ar: sai só texto/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'na ficha do Google' })).not.toBeInTheDocument() // sem ficha, sem link
+  })
+
+  it('ficha sem horário: avisa por que a mensagem é outra e leva à ficha para conferir', async () => {
+    vi.mocked(fetchContactPreview).mockResolvedValue({
+      ...PREVIEW,
+      firstContactMode: 'TEXTO',
+      googleHoursMissing: true,
+      googleMapsUri: 'https://maps.google.com/?cid=7',
+    })
+    renderPage()
+
+    expect(await screen.findByText(/A ficha do Google estava sem horário: sai só texto/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'na ficha do Google' })).toHaveAttribute('href', 'https://maps.google.com/?cid=7')
+    expect(screen.queryByText(/fora do ar/)).not.toBeInTheDocument()
   })
 
   it('com vídeo: mostra o vídeo no lugar da amostra e o envio baixa o vídeo', async () => {
@@ -283,6 +298,7 @@ describe('ContactPage', () => {
       { id: 't1', locale: 'pt-BR', purpose: 'VIDEO', name: 'Envio do vídeo', body: '', isDefault: true, updatedAt: '' },
       { id: 't2', locale: 'pt-BR', purpose: 'PROPOSTA', name: 'Proposta', body: '', isDefault: true, updatedAt: '' },
       { id: 't3', locale: 'pt-BR', purpose: 'SITE_FORA_DO_AR', name: 'Fora', body: '', isDefault: true, updatedAt: '' },
+      { id: 't4', locale: 'pt-BR', purpose: 'SEM_HORARIO', name: 'Horário', body: '', isDefault: true, updatedAt: '' },
     ])
     vi.mocked(fetchContacts).mockResolvedValue([
       {

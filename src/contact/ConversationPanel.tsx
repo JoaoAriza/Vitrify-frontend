@@ -9,8 +9,8 @@ import { openBlankTab, sendTabTo } from './whatsapp'
 import styles from './Contact.module.css'
 
 /**
- * A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. A do site fora do ar também: só serve
- * de primeiro contato, e só para quem tem esse site.
+ * A proposta fica de fora: precisa do nível e dos valores, e tem o painel dela. A do site fora do ar e a da ficha sem
+ * horário também: só servem de primeiro contato, e só para quem está nesses casos.
  */
 const PURPOSE_SHORT: Partial<Record<TemplatePurpose, string>> = {
   AMOSTRA: 'primeiro contato com imagem',

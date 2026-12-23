@@ -157,6 +157,7 @@ describe('TemplatesManager', () => {
       'Primeiro contato só texto',
       'Primeiro contato com vídeo',
       'Primeiro contato: site fora do ar',
+      'Primeiro contato: ficha sem horário',
       'Envio do vídeo (depois do aceite)',
       'Benefícios após o primeiro contato (imagem ou vídeo)',
       'Benefícios após o vídeo do aceite',
@@ -206,6 +207,23 @@ describe('TemplatesManager', () => {
     await waitFor(() =>
       expect(previewTemplate).toHaveBeenCalledWith('O link leva a {{siteAntigo}}', 'SITE_FORA_DO_AR'),
     )
+  })
+
+  it('o texto da ficha sem horário fica no primeiro contato, com as variáveis comuns', async () => {
+    vi.mocked(listTemplates).mockResolvedValue([
+      ...TEMPLATES,
+      template({ id: 'h', purpose: 'SEM_HORARIO', name: 'Ficha sem horário', body: 'A ficha não mostra o horário' }),
+    ])
+    const user = userEvent.setup()
+    renderManager()
+
+    const first = within(await screen.findByRole('region', { name: 'Primeiro contato' }))
+    expect(first.getByText('A ficha não mostra o horário')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Editar Ficha sem horário (só texto)' }))
+
+    expect(screen.getByRole('button', { name: '{{estabelecimento}}' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '{{siteAntigo}}' })).not.toBeInTheDocument()
+    await waitFor(() => expect(previewTemplate).toHaveBeenCalledWith('A ficha não mostra o horário', 'SEM_HORARIO'))
   })
 
   it('o botão da variável insere no texto e a prévia usa dados de exemplo', async () => {

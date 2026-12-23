@@ -360,6 +360,7 @@ export function SearchesPage() {
                     <td>
                       {s.resultsCount}
                       {s.deadSites > 0 && <span className={forms.hint}> · {s.deadSites} com site fora do ar</span>}
+                      {s.withoutHours > 0 && <span className={forms.hint}> · {s.withoutHours} sem horário no Google</span>}
                     </td>
                     <td>{s.importedCount}</td>
                     <td>

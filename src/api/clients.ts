@@ -196,6 +196,8 @@ export interface Client {
   servesAtCustomer: boolean
   /** O link que está no Google e leva a um domínio que não existe mais: o primeiro contato avisa disso. */
   deadWebsite: string | null
+  /** A ficha do Google não mostra o horário (o daqui pode estar preenchido): o primeiro contato avisa disso. */
+  googleHoursMissing: boolean
 }
 
 export interface ClientSummary {
@@ -256,6 +258,7 @@ export interface ClientPayload {
   servesAtCustomer: boolean | null
   /** null = a mensagem normal. */
   deadWebsite: string | null
+  googleHoursMissing: boolean
 }
 
 export interface ClientListParams {

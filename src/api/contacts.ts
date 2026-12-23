@@ -40,11 +40,13 @@ export interface ContactPreview {
   brakeReason: string | null
   /** Frase de benefícios para depois da imagem / do vídeo (null sem template). */
   followUp: string | null
-  /** De que jeito sai o primeiro contato (Configurações, ou TEXTO com deadSite); null nos outros envios. */
+  /** De que jeito sai o primeiro contato (Configurações, ou TEXTO com deadSite ou googleHoursMissing); null nos outros envios. */
   firstContactMode: FirstContactMode | null
   /** O site do Google que está fora do ar e que a mensagem cita (null = mensagem normal). */
   deadSite: string | null
-  /** A ficha no Google, para conferir se o link ainda está lá. */
+  /** A mensagem avisa que a ficha do Google está sem horário. */
+  googleHoursMissing: boolean
+  /** A ficha no Google, para conferir se o que a mensagem diz ainda vale. */
   googleMapsUri: string | null
 }
 

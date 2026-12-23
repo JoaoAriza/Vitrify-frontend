@@ -32,6 +32,7 @@ const SEARCH = {
   resultsCount: 42,
   importedCount: 3,
   deadSites: 2,
+  withoutHours: 4,
   requestsUsed: 3,
   createdAt: '2026-11-28T15:00:00Z',
 } as Search
@@ -312,6 +313,6 @@ describe('SearchesPage', () => {
     )
     const link = await screen.findByRole('link', { name: 'padaria Zona 7, Maringá, PR, Brasil' })
     expect(link).toHaveAttribute('href', '/buscas/s1')
-    expect(link.closest('tr')).toHaveTextContent('42 · 2 com site fora do ar')
+    expect(link.closest('tr')).toHaveTextContent('42 · 2 com site fora do ar · 4 sem horário no Google')
   })
 })

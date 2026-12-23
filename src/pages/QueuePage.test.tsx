@@ -71,6 +71,7 @@ function item(overrides: Partial<QueueItem>): QueueItem {
     videoPosterUrl: null,
     firstContactMode: 'IMAGEM',
     deadSite: null,
+    googleHoursMissing: false,
     googleMapsUri: null,
     ...overrides,
   }
@@ -222,6 +223,23 @@ describe('QueuePage', () => {
     expect(maps).toHaveAttribute('href', 'https://maps.google.com/?cid=1')
     expect(maps).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.getByText(/com o texto: é só enviar/)).toBeInTheDocument()
+  })
+
+  it('ficha sem horário: diz por que sai só texto e leva à ficha do Google para conferir', async () => {
+    const released = item({
+      ...RELEASED,
+      pngUrl: null,
+      firstContactMode: 'TEXTO',
+      googleHoursMissing: true,
+      googleMapsUri: 'https://maps.google.com/?cid=2',
+    })
+    vi.mocked(fetchQueueToday).mockResolvedValue(queue({ items: [released, A] }))
+    renderPage()
+
+    expect(await screen.findByText(/A ficha do Google estava sem horário: sai só texto/)).toBeInTheDocument()
+    const maps = screen.getByRole('link', { name: 'na ficha do Google' }) // só no dele, não no da Padaria A
+    expect(maps).toHaveAttribute('href', 'https://maps.google.com/?cid=2')
+    expect(maps).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
   it('com vídeo: mostra o vídeo, baixa o envio.mp4 ao abrir o WhatsApp e não copia imagem', async () => {
